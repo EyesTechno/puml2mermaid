@@ -130,7 +130,7 @@ test('a question can have several lines', () => {
 
 test('what is not drawn is reported', () => {
   assert.deepEqual(reasons('|Empty|', '|Shop|', ':A;'), ['it is empty, so it is not drawn']);
-  assert.deepEqual(reasons('#pink:A;'), ['styling']);
+  assert.deepEqual(reasons('#red|blue:A;'), ['styling']);
   assert.deepEqual(reasons(':A;', 'endif'), ['there is no "if" open here']);
   assert.deepEqual(reasons('if (a?) then (yes)', ':A;'), ['this block has no end']);
 });
@@ -145,7 +145,20 @@ test('an old ending of a step counts if another statement comes next', () => {
 });
 
 test('a colour can be before a question or after a step', () => {
-  assert.deepEqual(paths('#pink:if (a?) then (yes)', ':A;<<#EEE>>', 'endif'), ['a? > yes > A']);
+  const lines = ['#pink:if (a?) then (yes)', '-[#red]->', ':A;<<#EEE>>', 'endif'];
+  assert.deepEqual(paths(...lines), ['a? > yes > A']);
+  assert.deepEqual(mermaidLines(...lines).slice(-3), [
+    'style decision_1 fill:#ffc0cb,color:#000000', 'style action_1 fill:#eeeeee,color:#000000',
+    'linkStyle 0 stroke:#ff0000',
+  ]);
+  assert.deepEqual(reasons(...lines), []);
+});
+
+test('lanes and partitions keep their colours', () => {
+  const lines = mermaidLines('|#LightBlue|Shop|', ':A;', 'partition "Two" #navy {', ':B;', '}');
+  assert.deepEqual(lines.slice(-2), [
+    'style lane_1 fill:#add8e6,color:#000000', 'style group_1 fill:#000080,color:#ffffff',
+  ]);
 });
 
 test('an answer can have several lines', () => {

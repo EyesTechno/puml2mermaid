@@ -55,8 +55,8 @@ There are more in [examples](examples). It needs Node.js 22 or later, has no dep
 Mermaid cannot do everything that PlantUML does. The Mermaid text goes to the standard output, and what is missing from it goes to the standard error, with its line:
 
 ```
-docs/shop.puml:14: note on link
-  Mermaid has no notes on lines
+docs/shop.puml:14: legend right
+  Mermaid has no legend
 docs/shop.puml:31: !include https://example.org/icons.puml
   nothing is downloaded, so what it defines is missing
 docs/shop.puml: colours, fonts and other styling were left out (lines 2, 3)
@@ -93,7 +93,7 @@ Before it reads a diagram, it does what the PlantUML preprocessor does:
 - Variables, `!define`, `!procedure`, `!function`, `!if` and `!while`. Lists, `!foreach`, JSON and functions such as `%date()` are not supported, and are reported.
 - `!include` and `!includesub` of files in the folder that you convert, or in the folder of the file if you name only a file. It never reads a file out of there, also through a link, and never downloads one.
 
-Mermaid decides where things go, so positions and hidden lines are not kept. Colours are not kept either.
+Mermaid decides where things go, so positions and hidden lines are not kept. It keeps the colours of classes, states, components and activity steps, of the arrows of flowcharts and of the boxes of sequence diagrams. Mermaid has no colours for participants, messages or the lines between classes, and those of `skinparam` and `<style>` are left out.
 
 ## Does it work with real diagrams?
 
@@ -103,7 +103,7 @@ I took one diagram from each of 478 public repositories that I had not used to w
 - PlantUML could draw 364 of those 412 without a network. Mermaid 13 accepted all 364, and Mermaid 11.4 accepted 361.
 - Of their 6,034 arrows and lines, 98.4% join the same two things.
 
-Activity diagrams came later, with other files from 600 repositories: both versions accepted the 512 that could be compared, and 96.9% of the lines join the same steps. Of the C4 diagrams of another 271 repositories, both accepted all 212 that could be compared, and 99.5% of the lines match. In files with macros and variables, both accepted all 117 that could be compared, and 97.8% of the lines match. In 120 Markdown files with diagrams, it replaced 276 of the 351 blocks, kept the others with the reason, and changed nothing else.
+Activity diagrams came later, with other files from 600 repositories: both versions accepted the 512 that could be compared, and 96.9% of the lines join the same steps. Of the C4 diagrams of another 271 repositories, both accepted all 212 that could be compared, and 99.5% of the lines match. In files with macros and variables, both accepted all 117 that could be compared, and 97.8% of the lines match. In 207 files with colours, notes on lines or `destroy`, both accepted only 198 at first, because of states without a name, and 97.5% of the lines match. In 120 Markdown files with diagrams, it replaced 276 of the 351 blocks, kept the others with the reason, and changed nothing else.
 
 Those are the results of the first attempt. [How it was measured](docs/accuracy.md) has the rest, with the mistakes that it found and are now fixed.
 

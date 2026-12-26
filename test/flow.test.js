@@ -2,6 +2,28 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { convertBody, mermaidLines, reasons } from './helpers.js';
 
+test('things and lines keep their colours', () => {
+  const lines = ['package P #navy {', '[A] #LightBlue', '}', '[A] --> [B]'];
+  lines.push('[A] -[#red]-> [B]', '[B] --> [A] #line:F00');
+  assert.deepEqual(mermaidLines(...lines).slice(-4), [
+    'style P fill:#000080,color:#ffffff', 'style A fill:#add8e6,color:#000000', 'linkStyle 1 stroke:#ff0000',
+    'linkStyle 2 stroke:#ff0000',
+  ]);
+  assert.deepEqual(reasons(...lines), []);
+  assert.deepEqual(reasons('[A] #nocolour', '[A] --> [B] #line:red;line.bold'), ['styling', 'styling']);
+});
+
+test('a note about a line is part of its text', () => {
+  const lines = mermaidLines('[A] --> [B] : uses', 'note on link : why', 'note right of [A] : hi');
+  assert.ok(lines.includes('A -->|"uses<br/>why"| B'));
+  assert.deepEqual(reasons('[A] -[hidden]-> [B]', 'note on link : why'), ['there is no line for this note']);
+});
+
+test('what is not kept of a thing is reported', () => {
+  assert.deepEqual(reasons('component A [[https://a.org]]'), ['the web address is not kept']);
+  assert.ok(mermaidLines('component A <<(S,#ff0000) server>>').includes('A["A<br/>«server»"]'));
+});
+
 test('a whole component diagram', () => {
   const { kind, mermaid, losses } = convertBody(
     'left to right direction',

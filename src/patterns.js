@@ -5,5 +5,9 @@
 export const STEREOTYPE_TEXT = '(?:(?!>>).)*';
 export const STEREOTYPE = `<<${STEREOTYPE_TEXT}>>`;
 
-/** Colours after a name, as in `#LightBlue`, `#red|blue` or `#line:red;back:white`. */
-export const COLOURS = String.raw`(?:\s*#[\w;:.\[\]\\/|-]+)*`;
+/** A web address after a name, as in `[[https://example.com]]`. */
+export const ADDRESS = String.raw`(?:\s*(?<address>\[\[.*?\]\]))?`;
+export const NO_ADDRESS = 'the web address is not kept';
+
+/** Colours after a name, as in `#LightBlue`, `#red|blue`, `##red` or `#line:red;back:white`. */
+export const COLOURS = String.raw`(?:\s*##?[\w;:.\[\]\\/|-]+)*`;

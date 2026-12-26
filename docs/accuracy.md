@@ -52,6 +52,21 @@ Written with 100 files, and then measured with others from 271 repositories. Pla
 
 Mermaid has C4 diagrams of its own, but its documentation calls them experimental, so C4 becomes a flowchart. Each box says what it is, as in `«external_system»`, because the colours that say it in PlantUML are not kept.
 
+## Colours, notes on lines, `create` and `destroy`
+
+Written with 70 files, and then measured with others from 225 repositories. 207 could be compared:
+
+| | First attempt | After fixing what it showed |
+| --- | --- | --- |
+| Accepted by Mermaid 13.0.0 and 11.4.1 | 198 | 207 |
+| Lines that join the same two things | 3,252 of 3,336 (97.5%) | 3,358 of 3,416 (98.3%) |
+
+- The 9 that were refused had states without a name, `state " " as Wait`.
+- Five mistakes were silent, and are fixed: the outer one of two boxes, the end of `List<S>`, where `<S>` is also the mark of struck text, a class called `Shape::Point` that was read as a member of `Shape`, the message in `box --> user : hello`, where `box` is a participant, and the text on the line of a note.
+- The script does not compare the colours. The tests do, and I looked at them in pictures.
+
+In Mermaid a participant begins or ends in a message, so `create` and `destroy` need one next to them. Where there is none, the program says that it is not drawn.
+
 ## Markdown files
 
 Written with 140 files, and then tried once with 160 others. 120 of them had 351 blocks:
@@ -62,7 +77,7 @@ Written with 140 files, and then tried once with 160 others. 120 of them had 351
 
 ## Symbols
 
-`measure/symbols.js` draws 60 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change, with 9 places more and with each text also as the first and the second line of two.
+`measure/symbols.js` draws 61 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change, with 14 places more and with each text also as the first and the second line of two.
 
 ## Do it yourself
 

@@ -79,11 +79,82 @@ test('participants follow their order and stay in their boxes', () => {
   const lines = mermaidLines(
     'participant Z order 20', 'box "Inside" #blue', 'participant B order 10', 'end box', 'Z -> B',
   );
-  assert.deepEqual(lines.slice(1, 5), ['box transparent Inside', 'participant B', 'end', 'participant Z']);
+  assert.deepEqual(lines.slice(1, 5), [
+    'box rgba(0, 0, 255, 0.3) Inside', 'participant B', 'end', 'participant Z',
+  ]);
+});
+
+test('a participant that was used before its box is in the box', () => {
+  assert.deepEqual(mermaidLines('A -> B', 'box "Shop"', 'participant A', 'end box').slice(1, 5), [
+    'box transparent Shop', 'participant A', 'end', 'participant B',
+  ]);
+});
+
+test('a participant can be called as a block', () => {
+  assert.deepEqual(mermaidLines('box --> rider : a', 'rider -> loop : b', 'loop <- box : c').slice(-3), [
+    'n_box-->>rider: a', 'rider->>n_loop: b', 'n_box->>n_loop: c',
+  ]);
+});
+
+test('only the inner boxes are drawn', () => {
+  const lines = ['box "Out"', 'participant A', 'box "In"', 'participant B', 'end box'];
+  lines.push('participant C', 'end box', 'A -> B');
+  assert.deepEqual(mermaidLines(...lines).slice(1, 6), [
+    'participant A', 'box transparent In', 'participant B', 'end', 'participant C',
+  ]);
+  assert.deepEqual(reasons(...lines), ['Mermaid has no boxes inside others, so only the inner ones are drawn']);
+});
+
+test('a participant can have a label of several lines', () => {
+  const { mermaid, losses } = convertBody('participant A [', '=Shop', '----', '""on line""', ']', 'A -> B : hi');
+  assert.ok(mermaid.includes('participant A as Shop<br/>on line'));
+  assert.deepEqual(losses, []);
+});
+
+test('a participant is drawn where a message creates it', () => {
+  const lines = mermaidLines('A -> B : hi', 'create actor "Big one" as C', 'B -> C : new', 'A -> D ** : new');
+  assert.deepEqual(lines.slice(1), [
+    'participant A', 'participant B', 'A->>B: hi', 'create actor C as Big one', 'B->>C: new',
+    'create participant D', 'A->>D: new',
+  ]);
+});
+
+test('a participant ends in its last message, and is not active any more', () => {
+  const end = ['activate B', 'deactivate B', 'destroy B', 'B-->>A: done'];
+  assert.deepEqual(mermaidLines('A -> B ++ : hi', 'B --> A -- : done', 'destroy B').slice(-4), end);
+  assert.deepEqual(mermaidLines('A -> B ++ : hi', 'B --> A : done', 'destroy B', 'deactivate B').slice(-4), end);
+  assert.deepEqual(mermaidLines('A -> B ++ : hi', 'destroy B', 'B -> A').slice(-3), [
+    'activate B', 'deactivate B', 'B->>A: #32;',
+  ]);
+  assert.deepEqual(mermaidLines('A -> B : hi', 'A -> B !! : bye').slice(-2), ['destroy B', 'A->>B: bye']);
+});
+
+test('what Mermaid cannot create or end is reported', () => {
+  const top = 'it is drawn at the top, not where it is created';
+  const end = 'the end of a participant is not drawn';
+  assert.deepEqual(reasons('A -> A', 'create B', 'B -> A'), [top]);
+  assert.deepEqual(reasons('A -> A', 'create B', 'note over B : hi', 'A -> B'), [top]);
+  assert.deepEqual(reasons('box', 'participant B', 'end box', 'create B', 'A -> B'), [top]);
+  assert.deepEqual(reasons('A -> A', 'create B'), [top]);
+  assert.deepEqual(reasons('A -> B', 'alt x', 'destroy B', 'end'), [end]);
+  assert.deepEqual(reasons('A -> B', 'destroy A', 'destroy B'), [end]);
+  assert.deepEqual(
+    reasons('A -> B', 'destroy B', 'A -> B'), ['it is used again after its end, so the end is not drawn']);
+});
+
+test('the colours that Mermaid cannot keep are reported', () => {
+  for (const line of ['participant A #red', 'A -[#red]> B', 'activate A #red', 'note over A #red : hi', 'alt #red x']) {
+    assert.deepEqual(reasons('A -> B', line), ['styling'], line);
+  }
 });
 
 test('the stereotype of a participant is part of its label', () => {
   assert.ok(mermaidLines('participant A <<server>>', 'A -> B').includes('participant A as «server»<br/>A'));
+});
+
+test('the spot of a stereotype is not text', () => {
+  assert.ok(mermaidLines('participant A <<(D,orchid) jar>>', 'A -> B').includes('participant A as «jar»<br/>A'));
+  assert.ok(mermaidLines('participant A <<(D,orchid)>>', 'A -> B').includes('participant A'));
 });
 
 test('notes of several lines', () => {

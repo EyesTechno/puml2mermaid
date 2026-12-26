@@ -1,5 +1,5 @@
 // Writes the Mermaid flowcharts, which component, deployment, use case and activity diagrams become.
-// A thing is { id, kind, label, children, isContainer }, and a link is { from, to, line, label }.
+// A thing is { id, kind, label, children, isContainer, style }, and a link is { from, to, line, label, style }.
 
 import { heading } from './common.js';
 
@@ -23,7 +23,15 @@ export function writeFlowchart(things, links, settings, shapes = SHAPES) {
     const text = label ? `|"${label}"|` : '';
     lines.push(`  ${from.id} ${line}${text} ${to.id}`);
   }
-  return lines.join('\n');
+  return [...lines, ...things.flatMap(thingStyles), ...linkStyles(links)].join('\n');
+}
+
+function thingStyles({ id, style, children }) {
+  return [...(style ? [`  style ${id} ${style}`] : []), ...children.flatMap(thingStyles)];
+}
+
+function linkStyles(links) {
+  return links.flatMap(({ style }, index) => (style ? [`  linkStyle ${index} ${style}`] : []));
 }
 
 export function writeActivity(things, links, settings) {

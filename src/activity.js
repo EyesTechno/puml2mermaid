@@ -4,12 +4,13 @@
 // ends, which are the steps that still wait for the next one, and each new step is joined to all of them.
 
 import { describeBody } from './arrow.js';
-import { commonRules, STYLING } from './common.js';
+import { boxStyle, lineStyle } from './colours.js';
+import { commonRules } from './common.js';
 import { linkLine, writeActivity } from './flowchart.js';
 import { Names } from './names.js';
 import { noteRules } from './notes.js';
 import { COLOURS } from './patterns.js';
-import { NOT_UNDERSTOOD } from './reader.js';
+import { NOT_UNDERSTOOD, STYLING } from './reader.js';
 import { asOneText, toMermaidText, unquote } from './text.js';
 
 // What only this kind of diagram has. Without one of these lines the text is of another kind.
@@ -79,8 +80,8 @@ class ActivityDiagram {
     return (this.groups.at(-1) ?? this.lane)?.children ?? this.children;
   }
 
-  step(kind, label = '') {
-    const step = this.create(kind, label);
+  step(kind, label = '', style = '') {
+    const step = { ...this.create(kind, label), style };
     this.place.push(step);
     this.connect(step);
     this.loose = [looseEnd(step)];
@@ -89,8 +90,8 @@ class ActivityDiagram {
   }
 
   connect(step) {
-    for (const { step: from, label, isDotted } of this.loose) {
-      this.links.push({ from, to: step, line: linkLine({ isDotted, hasEnd: true }), label });
+    for (const { step: from, label, isDotted, style } of this.loose) {
+      this.links.push({ from, to: step, line: linkLine({ isDotted, hasEnd: true }), label, style });
     }
     for (const block of this.blocks) {
       if (block.type === 'repeat') block.first ??= step;
@@ -113,7 +114,7 @@ class ActivityDiagram {
     this.loose = [];
   }
 
-  arrow({ body, text }) {
+  arrow({ body, text }, style) {
     const { isDotted, isHidden } = describeBody(body);
     if (isHidden) {
       this.loose = [];
@@ -125,6 +126,7 @@ class ActivityDiagram {
       ...end,
       label: [end.label, label].filter(Boolean).join(' '),
       isDotted: end.isDotted || isDotted,
+      style: style || end.style,
     }));
   }
 
@@ -263,7 +265,7 @@ class ActivityDiagram {
     if (symbol && this.loose.length > 0) this.step(symbol);
   }
 
-  enterLane({ id, title }, line) {
+  enterLane({ id, title }, style, line) {
     const key = (id ?? title).trim();
     if (!this.lanes.has(key)) {
       const lane = { ...this.create('lane', toMermaidText(title)), isContainer: true, line };
@@ -271,10 +273,11 @@ class ActivityDiagram {
       this.children.push(lane);
     }
     this.lane = this.lanes.get(key);
+    this.lane.style ||= style;
   }
 
-  openGroup(title, line) {
-    const group = { ...this.create('group', toMermaidText(title)), isContainer: true, line };
+  openGroup(title, line, style = '') {
+    const group = { ...this.create('group', toMermaidText(title)), isContainer: true, line, style };
     this.place.push(group);
     this.groups.push(group);
   }
@@ -310,21 +313,19 @@ class ActivityDiagram {
 }
 
 function looseEnd(step, label = '') {
-  return { step, label: toMermaidText(label), isDotted: false };
+  return { step, label: toMermaidText(label), isDotted: false, style: '' };
 }
 
 function stepRules(diagram) {
   const { reader } = diagram;
-  const readArrow = (groups, line) => {
-    if (groups.body.includes('#')) reader.lose(line, STYLING);
-    diagram.arrow(groups);
-  };
+  const readArrow = (groups, line) => diagram.arrow(groups, lineStyle(groups.body, '', line, reader));
   const readStep = ({ colour, text, shape, stereotype }, line) => {
     const kind = stereotype?.toLowerCase();
-    if (colour || kind?.startsWith('#')) reader.lose(line, STYLING);
-    const isKnown = !kind || kind.startsWith('#') || SHAPES[kind] || PLAIN_STEREOTYPES.includes(kind);
+    const isColour = kind?.startsWith('#');
+    const style = boxStyle(colour ?? (isColour ? kind : ''), line, reader);
+    const isKnown = !kind || isColour || SHAPES[kind] || PLAIN_STEREOTYPES.includes(kind);
     if (!isKnown) reader.lose(line, `<<${stereotype}>> is not drawn`);
-    diagram.step(SHAPES[kind ?? shape] ?? 'action', toMermaidText(text));
+    diagram.step(SHAPES[kind ?? shape] ?? 'action', toMermaidText(text), style);
   };
   return [
     { pattern: /^start$/i, read: () => diagram.step('start') },
@@ -400,7 +401,6 @@ function loopRules(diagram) {
 
 function pathRules(diagram) {
   return [
-    { pattern: /^skin\s+\w+$/i, read: (_, line, reader) => reader.lose(line, STYLING) },
     { pattern: /^fork$/i, read: (_, line) => diagram.openFork(line) },
     { pattern: /^fork ?again$/i, read: (_, line) => diagram.nextPath('fork', line) },
     {
@@ -429,8 +429,7 @@ const LANE_WITH_ALIAS = /^\|(?:(?<colour>#\w+)\|)?(?<id>[^|]+)\|\s*(?<title>[^|]
 function placeRules(diagram) {
   const { reader } = diagram;
   const enterLane = (groups, line) => {
-    if (groups.colour) reader.lose(line, STYLING);
-    diagram.enterLane(groups, line);
+    diagram.enterLane(groups, boxStyle(groups.colour, line, reader), line);
   };
   return [
     { pattern: LANE, read: enterLane },
@@ -438,8 +437,7 @@ function placeRules(diagram) {
     {
       pattern: CONTAINER,
       read: ({ colour, title, after }, line) => {
-        if (colour || after) reader.lose(line, STYLING);
-        diagram.openGroup(unquote(title), line);
+        diagram.openGroup(unquote(title), line, boxStyle(colour ?? after, line, reader));
       },
     },
     { pattern: /^group(?:\s+(?<title>.*?))?(?:\s*\{)?$/i,
@@ -459,13 +457,15 @@ function joinQuestion(rules) {
   };
 }
 
-/** `#pink:if (Open?) then (yes)`: the colour is not kept, and the rest is read as usual. */
-function withoutColour(rules) {
+/** `#pink:if (Open?) then (yes)`: the colour is the one of the question, and the rest is read as usual. */
+function withColour(diagram, rules) {
   return {
-    pattern: new RegExp(String.raw`^${COLOUR}:(?<statement>(?:if|while|repeat|switch)\b[^;]*)$`, 'i'),
-    read: ({ statement }, line, reader) => {
-      reader.lose(line, STYLING);
+    pattern: new RegExp(String.raw`^(?<colour>${COLOUR}):(?<statement>(?:if|while|repeat|switch)\b[^;]*)$`, 'i'),
+    read: ({ colour, statement }, line, reader) => {
+      const { last } = diagram;
       if (!reader.applyOne(rules, { ...line, text: statement })) reader.lose(line, NOT_UNDERSTOOD);
+      if (diagram.last === last) reader.lose(line, STYLING);
+      else diagram.last.style = boxStyle(colour, line, reader);
     },
   };
 }
@@ -488,7 +488,7 @@ export function readActivity(reader) {
     ...commonRules(settings),
     ...noteRules({ name: NO_NAME, addNote: (note) => diagram.addNote(note) }),
     ...questions,
-    withoutColour(questions),
+    withColour(diagram, questions),
     joinQuestion(questions),
     ...pathRules(diagram),
     ...stepRules(diagram),

@@ -1,9 +1,14 @@
 // Turns PlantUML text, which can carry its own markup, into text that is safe anywhere in Mermaid.
 
+/** A space, for the places where Mermaid needs a text. Without it, it would show the id or fail. */
+export const NO_TEXT = '#32;';
+
 const LINE_BREAK = '\u0000';
 
 // Markup that only changes how a text looks: <b>, </color>, <size:12>, <&icon>, <$sprite>, <img:file.png>
 const STYLE_TAG = /<\/?(?:b|i|u|s|w|color|size|font|back|sub|sup|plain|code|img)\b[^<>]*>|<[&$][^<>]*>/gi;
+// At the end of a line it opens nothing, so it is text, as in: List<S>
+const LAST_TAG = /<(?:[biusw]|back|sub|sup|plain|code)>(?=\s*(?:\u0000|$))/gi;
 const LINK = /\[\[(?<url>[^\s\]{]+)(?:\{[^}]*\})?\s*(?<label>[^\]]*)\]\]/g;
 // **bold**, //italic//, __underlined__, --struck--, ""monospaced"" and ~~waved~~
 const PAIRED_MARKS = /(\*\*|(?<!:)\/\/|__|""|~~)(?=\S)(.+?)(?<=\S)\1/g;
@@ -55,8 +60,23 @@ function toEntity(character) {
 /** Text without markup, escaped for Mermaid, with <br/> for the line breaks. */
 export function toMermaidText(text) {
   const label = plainLines(text).map(escapeText).join('<br/>').replace(/^(<br\/>)+|(<br\/>)+$/g, '');
-  if (!label.includes('<br/>')) return label;
+  return label.includes('<br/>') ? avoidMarkdown(label) : label;
+}
+
+function avoidMarkdown(label) {
   return label.replace(MARKDOWN, (mark) => HARMLESS[mark]).replace(LIST_OR_HEADING, '#65279;');
+}
+
+/** Joins texts for Mermaid, each one in its own lines. */
+export function stackTexts(...texts) {
+  const written = texts.filter(Boolean);
+  if (written.length < 2) return written.join('');
+  return written.map((text) => (text.includes('<br/>') ? text : avoidMarkdown(text))).join('<br/>');
+}
+
+/** The text of a stereotype. `(S,#FF7700) Singleton` also says the letter and the colour of a circle. */
+export function withoutSpot(stereotype) {
+  return stereotype.replace(/^\s*\([^)]*\)/, '').trim();
 }
 
 /**
@@ -72,6 +92,7 @@ function plainLines(text) {
     .replace(/\\t/g, ' ')
     .replace(/\\[nlr]|%newline\(\)|%n\(\)|<br\s*\/?>/g, LINE_BREAK)
     .replace(LINK, (_, url, label) => label.trim() || url)
+    .replace(LAST_TAG, (tag) => tag.replace(/./g, hideCharacter))
     .replace(STYLE_TAG, '')
     .replace(PAIRED_MARKS, '$2')
     .split(LINE_BREAK)
