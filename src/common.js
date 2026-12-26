@@ -6,6 +6,8 @@ export const STYLING = 'styling';
 // A class or a participant can be called Title or Header too, as in: Header "1" --> Page
 const NO_ARROW = String.raw`(?!(?:"[^"]*"\s*)?\S*(?:--|->|\.\.)\S*\s)`;
 
+export const HIDE = new RegExp(String.raw`^(?:hide|show|remove|restore)\s+${NO_ARROW}`, 'i');
+
 const loseAs = (reason) => (_, line, reader) => reader.lose(line, reason);
 
 function skipBlock(end, reason) {

@@ -1,6 +1,7 @@
 // Does what PlantUML does before it reads a diagram: replaces variables and macros, chooses the lines of each !if,
 // and puts the lines of other files in the place of each !include.
 
+import { c4KindOf, c4Library, isC4Library } from './c4.js';
 import { isTrue, NotSupported } from './expression.js';
 import { COST_OF_RUNNING, Macros, readParameters, TooLong } from './macros.js';
 import { Reader } from './reader.js';
@@ -159,6 +160,8 @@ class Preprocessor {
 
   include(kind, target, { number }) {
     const [path, part] = target.replace(/^"(.*)"$/, '$1').replaceAll('\\', '/').split('!');
+    const c4Kind = c4KindOf(path);
+    if (c4Kind && !this.isOwnFile(path)) return this.run(c4Library(c4Kind).map((text) => ({ text, number })));
     if (/^https?:/i.test(path) || kind === 'url') throw new Error('nothing is downloaded');
     if (path.startsWith('<')) throw new Error('the library of PlantUML is not here');
     if (part !== undefined && kind !== 'sub') throw new NotSupported(target);
@@ -169,6 +172,16 @@ class Preprocessor {
     const [{ lines }] = findDiagrams(text);
     const chosen = kind === 'sub' ? linesOfPart(lines, part) : lines;
     return this.runFile(file, chosen.map((line) => ({ text: line.text, number })));
+  }
+
+  /** If the file is there, and is not a copy of the C4 library. */
+  isOwnFile(path) {
+    if (!this.readInclude) return false;
+    try {
+      return !isC4Library(this.readInclude(path, this.file).text);
+    } catch {
+      return false;
+    }
   }
 
   /** The paths inside a file are relative to it. */

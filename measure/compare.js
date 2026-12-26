@@ -5,7 +5,10 @@ const END = '*';
 const UNKNOWN = '';
 const plain = (text) => (text === END ? END : text.normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase());
 // PlantUML writes its advice in the drawing.
-const ADVICE = /syntax is deprecated|Missing endgroup|group and close/i;
+const ADVICE = new RegExp([
+  'syntax is deprecated', 'Missing endgroup', 'group and close', 'is using the variable .* declared without',
+  String.raw`^You should use '\$`,
+].join('|'), 'i');
 
 /** @returns {{ same: number, missing: object[], extra: object[] }} what only PlantUML has, and what only we have */
 export function compareLinks(expected, found) {

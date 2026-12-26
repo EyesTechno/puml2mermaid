@@ -3,8 +3,9 @@
 const START = /^\s*@start(?<tag>\w+)/;
 const END = /^\s*@end\w+/;
 const COMMENT_LINE = /^\s*'/;
-const INLINE_COMMENT = /\/'.*?'\//g;
-const COMMENT_START = /\/'.*$/;
+// In the middle of a line `/'` is only text.
+const INLINE_COMMENT = /^\s*\/'.*?'\/|\/'(?:(?!'\/).)*'\/\s*$/g;
+const COMMENT_START = /^\s*\/'.*$/;
 const COMMENT_END = /^.*?'\//;
 const ENDS_IN_BACKSLASH = /(^|[^\\])\\$/;
 const OPEN_LABEL = /^\w+\s+\S+\s+as\s+"[^"]*$/;

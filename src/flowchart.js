@@ -34,7 +34,9 @@ function thingLines(thing, shapes, depth) {
   const indent = '  '.repeat(depth);
   if (thing.isContainer && thing.children.length > 0) {
     const inside = thing.children.flatMap((child) => thingLines(child, shapes, depth + 1));
-    return [`${indent}subgraph ${thing.id}["${thing.label}"]`, ...inside, `${indent}end`];
+    // Mermaid 11 has room for only one line, and the others would be behind the first box.
+    const title = thing.label.replace(/(?:<br\/>)+/g, ' ');
+    return [`${indent}subgraph ${thing.id}["${title}"]`, ...inside, `${indent}end`];
   }
   if (SYMBOLS[thing.kind]) return [`${indent}${thing.id}@{ shape: ${SYMBOLS[thing.kind]} }`];
   const [start, end] = shapes[thing.kind] ?? RECTANGLE;
