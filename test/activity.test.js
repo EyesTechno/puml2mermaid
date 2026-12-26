@@ -139,6 +139,31 @@ test('a line of a step that ends in a tag is not the last one', () => {
   assert.ok(mermaidLines(':open <i>the door</i>', 'and go in;').includes('action_1("open the door<br/>and go in")'));
 });
 
+test('an old ending of a step counts if another statement comes next', () => {
+  assert.deepEqual(paths(':save|', ':send]', 'stop'), ['save > send', 'send > stop_1']);
+  assert.ok(mermaidLines(':post {id}', 'to the shop;').includes('action_1("post #123;id#125;<br/>to the shop")'));
+});
+
+test('a colour can be before a question or after a step', () => {
+  assert.deepEqual(paths('#pink:if (a?) then (yes)', ':A;<<#EEE>>', 'endif'), ['a? > yes > A']);
+});
+
+test('an answer can have several lines', () => {
+  assert.deepEqual(paths('if (a?) then (yes,', 'always)', ':A;', 'endif'), ['a? > yes,<br/>always > A']);
+});
+
+test('an arrow can say its direction', () => {
+  assert.deepEqual(paths(':A;', '-left-> then;', ':B;'), ['A > then > B']);
+});
+
+test('a list is a series of steps', () => {
+  assert.deepEqual(paths('start', '* one', '** two', '- three'), ['start_1 > one', 'one > two', 'two > three']);
+});
+
+test('the mark of a heading is not text', () => {
+  assert.ok(mermaidLines(':== Pay', 'by card;').includes('action_1("Pay<br/>by card")'));
+});
+
 test('a statement can end in a semicolon', () => {
   assert.deepEqual(paths('if (a?) then (yes)', '#pink :A;', 'endif;', 'stop;').at(-1), 'a? > stop_1');
 });

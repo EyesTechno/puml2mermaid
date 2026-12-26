@@ -40,12 +40,19 @@ export const PLACES = {
   'component group': (text) => `package "${text}" {\n[A]\n}`,
   'component line': (text) => `[A] --> [B] : ${text}`,
   'component note': (text) => `[A]\nnote right of A : ${text}`,
+  'activity step': (text) => `start\n:${text};`,
+  'activity question': (text) => `if (${text}) then (${text})\n:x;\nendif`,
+  'activity arrow': (text) => `:x;\n-> ${text};\n:y;`,
+  'activity lane': (text) => `|${text}|\n:x;`,
+  'activity group': (text) => `partition "${text}" {\n:x;\n}`,
+  'activity note': (text) => `:x;\nnote right: ${text}`,
 };
 
 // In these places PlantUML itself gives another meaning to the symbols.
 const IMPOSSIBLE = [
   { places: /participant|box|name|group|count/, text: /"/ },
   { places: /stereotype/, text: /[<>]|^\(/ },
+  { places: /activity lane/, text: /\|/ },
   { places: /title/, text: /^:/ },
   { places: /block|sequence group/, text: /^#1/ },
   // Mermaid 11 would write a formula here, and its codes do not fit.

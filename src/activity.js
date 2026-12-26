@@ -22,26 +22,34 @@ export const ACTIVITY_LINE = new RegExp([
 
 const NO_NAME = '(?!)';
 const COLOUR = String.raw`#[\w#\\/|-]+`;
-// The last character of a step can say its shape, as in `:Save|`, and so can a stereotype: `:Save; <<procedure>>`
-// But the > of `<b>shop</b>` and the | of a table are part of the text.
-const IN_THE_TEXT = String.raw`(?<!</?\w{1,5}>)(?<!<[&$][\w-]{1,99}>)(?<!<img[^>]{1,999}>)(?<!\|.{0,999}\|)`;
-const STEP_END = String.raw`(?<shape>[;|<>/\]}])${IN_THE_TEXT}\s*(?:<<\s*(?<stereotype>\w+)\s*>>)?`;
-const STEP = new RegExp(String.raw`^(?<colour>${COLOUR})?\s*:(?<text>.*?)${STEP_END}$`, 'i');
-const STEP_LAST_LINE = new RegExp(`${STEP_END}$`);
+// A step ends in a semicolon. A stereotype after it can say its shape or its colour: `:Save; <<procedure>>`
+const STEREOTYPE_END = String.raw`\s*(?:<<\s*(?<stereotype>[^<>]+?)\s*>>)?`;
+const STEP = new RegExp(String.raw`^(?<colour>${COLOUR})?\s*:(?<text>.*?)(?<shape>;)${STEREOTYPE_END}$`, 'i');
+const STEP_LAST_LINE = new RegExp(`;${STEREOTYPE_END}$`);
+// In old versions of PlantUML other characters did it too, and said the shape: `:Save|`. They can also be part of
+// a text that goes on in the next line, so they only count if another statement comes after them.
+const OLD_STEP = new RegExp(String.raw`^(?<colour>${COLOUR})?\s*:(?<text>.*)(?<shape>[|<>/\]}])$`, 'i');
+const STATEMENT = new RegExp([
+  String.raw`^(?:${COLOUR})?\s*:`, String.raw`^[|}]`, '^-.*>',
+  String.raw`^(?:start|stop|end|kill|detach|break|if|else|while|repeat|fork|split|switch|case|note|floating|partition)\b`,
+].join('|'), 'i');
 const SHAPES = {
   '|': 'procedure', '<': 'signal', '>': 'signal', '/': 'signal',
   procedure: 'procedure', input: 'signal', output: 'signal',
 };
 const PLAIN_STEREOTYPES = ['task', 'continuous', 'load', 'save', 'object', 'objectsignal'];
 
-const ARROW = /^(?<body>-(?:\[[^\]]*\])?-?)>\s*(?<text>.*?);?$/;
-const LONG_ARROW = /^-(?:\[[^\]]*\])?-?>\s*[^;\s][^;]*$/;
+// `-> then;`, `-[#blue,dashed]-> then;` or `-left-> then;`
+const ARROW_BODY = String.raw`-(?:\[[^\]]*\]|left|right|up|down)*-?`;
+const ARROW = new RegExp(String.raw`^(?<body>${ARROW_BODY})>\s*(?<text>.*?);?$`, 'i');
+const LONG_ARROW = new RegExp(String.raw`^${ARROW_BODY}>\s*[^;\s][^;]*$`, 'i');
 
 const LABEL = (name) => String.raw`\((?<${name}>.*)\)`;
 const QUESTION = String.raw`\((?<question>.*?)\)`;
 const ANSWER = String.raw`(?:\s*(?:is|equals?)\s*\((?<answer>.*?)\))?`;
 const THEN = String.raw`(?:\s*then)?(?:\s*${LABEL('then')})?`;
-const OPEN_QUESTION = /^(?:if|elseif|else if|while|repeat ?while|switch)\s*\([^)]*$/i;
+// The last parenthesis of the line is not closed: `if (Is it` or `if (Is it open?) then (yes,`
+const OPEN_QUESTION = /^(?:if|else|elseif|while|end ?while|repeat ?while|switch|case)\b.*\([^)]*$/i;
 
 class ActivityDiagram {
   constructor(reader) {
@@ -254,7 +262,7 @@ class ActivityDiagram {
   }
 
   enterLane({ id, title }, line) {
-    const key = id ?? title;
+    const key = (id ?? title).trim();
     if (!this.lanes.has(key)) {
       const lane = { ...this.create('lane', toMermaidText(title)), isContainer: true, line };
       this.lanes.set(key, lane);
@@ -311,8 +319,8 @@ function stepRules(diagram) {
   };
   const readStep = ({ colour, text, shape, stereotype }, line) => {
     const kind = stereotype?.toLowerCase();
-    if (colour) reader.lose(line, STYLING);
-    const isKnown = !kind || SHAPES[kind] || PLAIN_STEREOTYPES.includes(kind);
+    if (colour || kind?.startsWith('#')) reader.lose(line, STYLING);
+    const isKnown = !kind || kind.startsWith('#') || SHAPES[kind] || PLAIN_STEREOTYPES.includes(kind);
     if (!isKnown) reader.lose(line, `<<${stereotype}>> is not drawn`);
     diagram.step(SHAPES[kind ?? shape] ?? 'action', toMermaidText(text));
   };
@@ -325,9 +333,16 @@ function stepRules(diagram) {
     { pattern: /^backward\s*:(?<text>.*);$/i,
       read: ({ text }, line) => diagram.backward(toMermaidText(text), line) },
     { pattern: STEP, read: readStep },
+    {
+      pattern: OLD_STEP,
+      isFor: (_, next) => !next || STATEMENT.test(next.text),
+      read: readStep,
+    },
     { pattern: new RegExp(String.raw`^(?:${COLOUR})?\s*:`), read: joinThrough(STEP_LAST_LINE, STEP, readStep) },
     { pattern: LONG_ARROW, read: joinThrough(/;$/, ARROW, readArrow) },
     { pattern: ARROW, read: readArrow },
+    // A list is a short way to write steps.
+    { pattern: /^(?:\*+|-+)\s*(?<text>[^\s*-].*)$/, read: ({ text }) => diagram.step('action', toMermaidText(text)) },
     { pattern: /^\((?<name>[^()*]{1,3})\)$/, read: ({ name }) => diagram.step('connector', toMermaidText(name)) },
   ];
 }
@@ -367,7 +382,7 @@ function loopRules(diagram) {
       read: (groups, line) => diagram.closeWhile(groups, line) },
     {
       pattern: new RegExp(
-        String.raw`^repeat ?while(?:\s*${QUESTION}${ANSWER}(?:\s*not\s*\((?<not>.*)\))?)?$`, 'i'),
+        String.raw`^repeat ?while(?:\s*${QUESTION}${ANSWER}(?:\s*not\s*\((?<not>.*?)\))?)?(?:\s*-\[[^\]]*\]->)?$`, 'i'),
       read: (groups, line) => diagram.closeRepeat(groups, line),
     },
     { pattern: /^repeat$/i, read: (_, line) => diagram.open('repeat', line) },
@@ -383,10 +398,11 @@ function loopRules(diagram) {
 
 function pathRules(diagram) {
   return [
+    { pattern: /^skin\s+\w+$/i, read: (_, line, reader) => reader.lose(line, STYLING) },
     { pattern: /^fork$/i, read: (_, line) => diagram.openFork(line) },
     { pattern: /^fork ?again$/i, read: (_, line) => diagram.nextPath('fork', line) },
     {
-      pattern: /^end ?fork(?:\s*\{(?<condition>.*)\})?$/i,
+      pattern: /^(?:end ?fork|fork ?end)(?:\s*\{(?<condition>.*)\})?$/i,
       read: ({ condition }, line, reader) => {
         diagram.closePaths('fork', 'bar', line);
         if (condition) reader.lose(line, 'Mermaid has no text next to the end of a fork');
@@ -395,7 +411,7 @@ function pathRules(diagram) {
     { pattern: /^end ?merge$/i, read: (_, line) => diagram.closePaths('fork', 'decision', line) },
     { pattern: /^split$/i, read: (_, line) => diagram.openSplit(line) },
     { pattern: /^split ?again$/i, read: (_, line) => diagram.nextPath('split', line) },
-    { pattern: /^end ?split$/i, read: (_, line) => diagram.closePaths('split', null, line) },
+    { pattern: /^(?:end ?split|split ?end)$/i, read: (_, line) => diagram.closePaths('split', null, line) },
   ];
 }
 
@@ -441,6 +457,17 @@ function joinQuestion(rules) {
   };
 }
 
+/** `#pink:if (Open?) then (yes)`: the colour is not kept, and the rest is read as usual. */
+function withoutColour(rules) {
+  return {
+    pattern: new RegExp(String.raw`^${COLOUR}:(?<statement>(?:if|while|repeat|switch)\b[^;]*)$`, 'i'),
+    read: ({ statement }, line, reader) => {
+      reader.lose(line, STYLING);
+      if (!reader.applyOne(rules, { ...line, text: statement })) reader.lose(line, NOT_UNDERSTOOD);
+    },
+  };
+}
+
 /** PlantUML accepts `endif;` and `stop;` too. */
 function withoutSemicolon(rules) {
   return {
@@ -459,6 +486,7 @@ export function readActivity(reader) {
     ...commonRules(settings),
     ...noteRules({ name: NO_NAME, addNote: (note) => diagram.addNote(note) }),
     ...questions,
+    withoutColour(questions),
     joinQuestion(questions),
     ...pathRules(diagram),
     ...stepRules(diagram),

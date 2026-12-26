@@ -1,5 +1,5 @@
 // Goes through the lines of a diagram and applies the first rule that fits each one.
-// A rule is { pattern, read(groups, line, reader) }. What no rule understands becomes a loss, so nothing
+// A rule is { pattern, read(groups, line, reader) }, and can have isFor(line, nextLine) if the pattern is not enough. What no rule understands becomes a loss, so nothing
 // disappears without the user knowing.
 
 export const NOT_UNDERSTOOD = 'not understood';
@@ -49,7 +49,8 @@ export class Reader {
   applyOne(rules, line) {
     for (const rule of rules) {
       const match = line.text.match(rule.pattern);
-      if (match) {
+      const isForThis = match && (!rule.isFor || rule.isFor(line, this.lines[this.position]));
+      if (isForThis) {
         rule.read(match.groups ?? {}, line, this);
         return true;
       }

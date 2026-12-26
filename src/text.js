@@ -8,6 +8,8 @@ const LINK = /\[\[(?<url>[^\s\]{]+)(?:\{[^}]*\})?\s*(?<label>[^\]]*)\]\]/g;
 // **bold**, //italic//, __underlined__, --struck--, ""monospaced"" and ~~waved~~
 const PAIRED_MARKS = /(\*\*|(?<!:)\/\/|__|""|~~)(?=\S)(.+?)(?<=\S)\1/g;
 
+// == Heading
+const HEADING = /^=+\s*(?=[\p{L}\p{N}])/u;
 // ~** is not the start of bold text, but two stars.
 const ESCAPED_MARKS = /~(\*\*|\/\/|__|""|--|~~|[<#=|*[-])/g;
 // &#9989; and <U+2713>
@@ -63,7 +65,7 @@ function plainLines(text) {
     .replace(STYLE_TAG, '')
     .replace(PAIRED_MARKS, '$2')
     .split(LINE_BREAK)
-    .map((line) => showEscaped(line.trim()));
+    .map((line) => showEscaped(line.trim().replace(HEADING, '')));
 }
 
 /** Moves the characters after a ~, or written with their number, to a private range where they are not markup. */

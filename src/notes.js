@@ -1,6 +1,6 @@
 // The notes of class, component, deployment and use case diagrams, which are all written the same way.
 
-import { COLOURS } from './patterns.js';
+import { COLOURS, STEREOTYPE } from './patterns.js';
 import { joinLines, toMermaidText } from './text.js';
 
 const NOTE_END = /^end ?note$/i;
@@ -13,7 +13,7 @@ const NOTE_END = /^end ?note$/i;
 export function noteRules({ name, addNote }) {
   const side = '(?:left|right|top|bottom)';
   const start = String.raw`^(?:(?<floating>floating)\s+note(?:\s+${side})?|note\s+${side})`;
-  const place = String.raw`${start}(?:\s+of\s+(?<who>${name}))?${COLOURS}`;
+  const place = String.raw`${start}(?:\s+of\s+(?<who>${name}))?${COLOURS}(?:\s*${STEREOTYPE})?`;
   const alias = String.raw`as\s+(?<alias>[\p{L}\p{N}_.]+)${COLOURS}`;
   const subject = ({ floating, who }) => (floating ? undefined : who ?? null);
   const takeText = (reader) => joinLines(reader.takeUntil(NOTE_END));
