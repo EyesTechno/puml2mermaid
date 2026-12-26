@@ -62,6 +62,19 @@ docs/shop.puml:31: !include icons.puml
 docs/shop.puml: colours, fonts and other styling were left out (lines 2, 3)
 ```
 
+## A whole repository
+
+```bash
+npx github:EyesTechno/puml2mermaid docs README.md            # says what would change
+npx github:EyesTechno/puml2mermaid --write docs README.md    # changes it
+```
+
+In Markdown files, the ` ```plantuml ` and ` ```puml ` blocks become ` ```mermaid ` blocks. A `.puml` file stays, and each of its diagrams goes to a `.mmd` file next to it.
+
+- A block that would lose something important stays as it is, and the program says what it would lose. `--accept-losses` replaces those blocks too. Colours, fonts and comments are not important here, but it says that they are lost.
+- A file is never half written, and a `.mmd` file that is different is not replaced.
+- Hidden folders, `node_modules`, `vendor` and links are not read, and a file that is not in UTF-8 stays as it is.
+
 ## What it converts
 
 | PlantUML | Mermaid |
@@ -91,9 +104,11 @@ Those are the results of the first attempt. [How it was measured](docs/accuracy.
 | Option | What it does |
 | --- | --- |
 | `--markdown` | Puts the result in a ` ```mermaid ` block. It is always so if there are several diagrams |
+| `--write` | Converts folders and Markdown files where they are, as explained above |
+| `--accept-losses` | With `--write`, also replaces the blocks that lose something important |
 | `--help` | Shows the help |
 
-It reads the files that you name, or the standard input. The exit code is 0 if everything was converted, 1 if a diagram was not, and 2 if a file could not be read.
+It reads the files that you name, or the standard input. The exit code is 0 if everything was converted, 1 if a diagram was not, and 2 if a file could not be read or written.
 
 From JavaScript, `convert(text)` gives `{ kind, mermaid, losses }` for each diagram, or `{ kind, problem }`.
 
