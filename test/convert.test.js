@@ -31,6 +31,10 @@ test('Mermaid would read these as Markdown or as a code, so they are escaped', (
   ]);
 });
 
+test('a label of several lines has a space without width next to what Mermaid 11 would read as Markdown', () => {
+  assert.ok(mermaidLines('A -> B : ask\\na@b.org').includes('A->>B: ask<br/>a#65279;#64;b.org'));
+});
+
 test('text that cannot be taken for something else is not escaped', () => {
   assert.ok(mermaidLines('A -> B : order_id - 0..* & 2. (x)').includes('A->>B: order_id - 0..* & 2. (x)'));
 });

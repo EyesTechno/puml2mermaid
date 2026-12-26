@@ -16,6 +16,7 @@ import { asOneText, toMermaidText, unquote } from './text.js';
 export const ACTIVITY_LINE = new RegExp([
   '^(?:start|stop|repeat|fork|split)$',
   String.raw`^(?:#[^:]*)?:.*[;|<>/\]}]$`,
+  '^:[^:]*$',
   String.raw`^(?:if|while|switch)\s*\(`,
   String.raw`^\|[^|]+\|$`,
 ].join('|'), 'i');
@@ -31,7 +32,8 @@ const STEP_LAST_LINE = new RegExp(`;${STEREOTYPE_END}$`);
 const OLD_STEP = new RegExp(String.raw`^(?<colour>${COLOUR})?\s*:(?<text>.*)(?<shape>[|<>/\]}])$`, 'i');
 const STATEMENT = new RegExp([
   String.raw`^(?:${COLOUR})?\s*:`, String.raw`^[|}]`, '^-.*>',
-  String.raw`^(?:start|stop|end|kill|detach|break|if|else|while|repeat|fork|split|switch|case|note|floating|partition)\b`,
+  String.raw`^(?:start|stop|end|kill|detach|break|if|else|while|repeat|fork|split|switch|case)\b`,
+  String.raw`^(?:note|floating|partition)\b`,
 ].join('|'), 'i');
 const SHAPES = {
   '|': 'procedure', '<': 'signal', '>': 'signal', '/': 'signal',

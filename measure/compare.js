@@ -54,5 +54,6 @@ export function missingWords(texts, drawings) {
   const text = texts.filter((line) => !ADVICE.test(line)).join('\n').normalize('NFKC').toLowerCase();
   const words = text.match(/[\p{L}\p{N}]{2,}/gu) ?? [];
   const expected = [...new Set(words)];
-  return { count: expected.length, missing: expected.filter((word) => !drawn.every((drawing) => drawing.includes(word))) };
+  const isEverywhere = (word) => drawn.every((drawing) => drawing.includes(word));
+  return { count: expected.length, missing: expected.filter((word) => !isEverywhere(word)) };
 }

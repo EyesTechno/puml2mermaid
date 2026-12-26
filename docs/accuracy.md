@@ -18,9 +18,23 @@ For each file, `@plantuml/core` 1.2026.10, the official engine compiled to JavaS
 
 The last column is no longer a test with unseen files, because the program was corrected with them.
 
+## Activity diagrams
+
+Written with 70 files, and then measured with others that the program had not seen, one for each repository. PlantUML does not say in its SVG which step comes after which, so the script works it out from the lines and arrows of the drawing.
+
+| | 600 files, first attempt | The same, after the corrections | 88 other files, first attempt |
+| --- | --- | --- | --- |
+| Converted | 583 | 583 | 85 |
+| Compared, because PlantUML could draw them too | 512 | 512 | 80 |
+| Accepted by Mermaid 13.0.0 and 11.4.1 | 512 | 512 | 80 |
+| Steps that come after the same one | 12,447 of 12,851 (96.9%) | 12,746 of 12,955 (98.4%) | 1,762 of 1,774 (99.3%) |
+| Lines that PlantUML does not have | 579 | 303 | 19 |
+
+The script was corrected too between the first two columns, so they count some lines in another way. Most of the files that were not converted use the old syntax, with `(*)`.
+
 ## Symbols
 
-`measure/symbols.js` draws 58 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change.
+`measure/symbols.js` draws 58 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change, with 6 places more and with each text also as a second line.
 
 ## Do it yourself
 
@@ -29,12 +43,14 @@ npm ci --ignore-scripts --prefix measure/new    # Mermaid 13, PlantUML and Playw
 npm ci --ignore-scripts --prefix measure/old    # Mermaid 11
 BROWSER_CHANNEL=chrome node measure/measure.js my-diagrams --show 20
 BROWSER_CHANNEL=chrome node measure/symbols.js
+BROWSER_CHANNEL=chrome node measure/draw.js diagram.puml picture.png
 ```
 
-`measure.js` compares the lines and the words of each diagram, and shows the files where something is different. The numbers above are from an earlier version of this script.
+`draw.js` puts the drawings of a file next to each other in a picture. `measure.js` compares the lines and the words of each diagram, and shows the files where something is different. The numbers above are from an earlier version of this script.
 
 ## What it does not prove
 
+- Mermaid 11.4.1 draws an arrow head on flowchart lines that have none, `---`. That is a fault of that version.
 - 38 or more of the converted files could not be compared, almost always because they include a file from the internet or from their own repository.
 - It does not compare the types of the lines or the order of the messages. The tests do, with small diagrams.
 - Some of the lines that do not match are limits of the script, which joins the names of both sides by their text. Others are real, such as a line that goes to a package in a class diagram.
