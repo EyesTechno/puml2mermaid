@@ -1,0 +1,26 @@
+@startuml
+title Checkout
+skinparam sequenceMessageAlign center
+
+actor Customer
+box "Our servers" #LightBlue
+  participant "Web shop" as Shop
+  database Orders
+end box
+participant "Payment service" as Pay
+
+Customer -> Shop ++ : pay the cart
+Shop -> Pay ++ : charge 20 €
+alt accepted
+  Pay --> Shop : receipt
+  Shop -> Orders : save
+  Shop --> Customer : thank you
+else rejected
+  Pay --> Shop -- : reason
+  Shop --> Customer -- : try another card
+end
+note over Shop, Orders
+  Orders are kept
+  for five years
+end note
+@enduml

@@ -1,0 +1,14 @@
+@startuml
+[*] --> New
+New : waiting for the payment
+state "Being prepared" as Prepared {
+  [*] --> Picking
+  Picking --> Packing : all found
+}
+New --> Prepared : paid
+New --> Cancelled : 3 days
+Prepared --> Sent
+Sent --> [*]
+Cancelled --> [*]
+note right of Cancelled : The customer gets an email
+@enduml

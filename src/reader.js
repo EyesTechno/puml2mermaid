@@ -1,0 +1,52 @@
+// Goes through the lines of a diagram and applies the first rule that fits each one.
+// A rule is { pattern, read(groups, line, reader) }. What no rule understands becomes a loss, so nothing
+// disappears without the user knowing.
+
+export const NOT_UNDERSTOOD = 'not understood';
+
+export class Reader {
+  constructor(lines) {
+    this.lines = lines;
+    this.position = 0;
+    this.losses = [];
+  }
+
+  next() {
+    const line = this.lines[this.position];
+    this.position += 1;
+    return line;
+  }
+
+  /** The lines up to the one that fits `end`, which is read too. Without an end, nothing is taken. */
+  takeUntil(end) {
+    const start = this.position;
+    const length = this.lines.slice(start).findIndex((line) => end.test(line.text));
+    if (length === -1) {
+      this.lose(this.lines[start - 1], 'this block has no end');
+      return [];
+    }
+    this.position = start + length + 1;
+    return this.lines.slice(start, start + length);
+  }
+
+  lose(line, reason) {
+    this.losses.push({ line: line.number, text: line.text, reason });
+  }
+
+  apply(rules) {
+    for (let line = this.next(); line; line = this.next()) {
+      if (!this.applyOne(rules, line)) this.lose(line, NOT_UNDERSTOOD);
+    }
+  }
+
+  applyOne(rules, line) {
+    for (const rule of rules) {
+      const match = line.text.match(rule.pattern);
+      if (match) {
+        rule.read(match.groups ?? {}, line, this);
+        return true;
+      }
+    }
+    return false;
+  }
+}

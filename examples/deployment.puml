@@ -1,0 +1,14 @@
+@startuml
+left to right direction
+actor Visitor
+cloud "Cloud provider" as cloud {
+  node Server <<Linux>> {
+    [Web site] as web
+    [Search]
+  }
+  database "Main database" as db
+}
+Visitor --> web : HTTPS
+web --> [Search]
+web ..> db : reads
+@enduml

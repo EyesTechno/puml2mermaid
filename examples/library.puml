@@ -1,0 +1,19 @@
+@startuml
+package library {
+  abstract class Item {
+    # title : String
+    + {abstract} days() : int
+  }
+  class Book {
+    - pages : int
+    + days() : int
+  }
+  class Film
+  interface Lendable <<service>>
+}
+Item <|-- Book
+Item <|-- Film
+Item ..|> Lendable
+Member "1" o-- "0..5" Item : borrows >
+note right of Member : Children need\na parent
+@enduml

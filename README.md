@@ -1,0 +1,105 @@
+# puml2mermaid
+
+Converts PlantUML diagrams to [Mermaid](https://mermaid.js.org), which GitHub, GitLab, Notion and Obsidian draw by themselves. It tells you what it could not convert.
+
+```bash
+npx github:EyesTechno/puml2mermaid checkout.puml > checkout.mmd
+```
+
+This PlantUML text:
+
+```
+@startuml
+actor Customer
+participant "Web shop" as Shop
+participant "Payment service" as Pay
+
+Customer -> Shop ++ : pay the cart
+Shop -> Pay ++ : charge 20 €
+alt accepted
+  Pay --> Shop : receipt
+  Shop --> Customer : thank you
+else rejected
+  Pay --> Shop -- : reason
+  Shop --> Customer -- : try another card
+end
+@enduml
+```
+
+becomes this diagram, drawn here by GitHub:
+
+```mermaid
+sequenceDiagram
+  actor Customer
+  participant Shop as Web shop
+  participant Pay as Payment service
+  Customer->>Shop: pay the cart
+  activate Shop
+  Shop->>Pay: charge 20 €
+  activate Pay
+  alt accepted
+    Pay-->>Shop: receipt
+    Shop-->>Customer: thank you
+  else rejected
+    Pay-->>Shop: reason
+    deactivate Pay
+    Shop-->>Customer: try another card
+    deactivate Shop
+  end
+```
+
+There are more in [examples](examples). It needs Node.js 22 or later, has no dependencies, does not need Java and sends nothing over the network.
+
+## It says what is missing
+
+Mermaid cannot do everything that PlantUML does. The Mermaid text goes to the standard output, and what is missing from it goes to the standard error, with its line:
+
+```
+docs/shop.puml:14: note on link
+  Mermaid has no notes on lines
+docs/shop.puml:31: !include icons.puml
+  the file is not read, so what it defines is missing
+docs/shop.puml: colours, fonts and other styling were left out (lines 2, 3)
+```
+
+## What it converts
+
+| PlantUML | Mermaid |
+| --- | --- |
+| Sequence | `sequenceDiagram` |
+| Class, object, entity | `classDiagram` |
+| State | `stateDiagram-v2` |
+| Component, deployment, use case | `flowchart`, because Mermaid has no such diagrams |
+
+Not yet: activity, C4, mind maps, Gantt and the other `@start…` kinds, and macros and variables (`!define`, `!include`, `!procedure`). Those kinds of diagram give an error. A macro in a diagram that is supported is left out, and reported.
+
+Mermaid decides where things go, so positions and hidden lines are not kept. Colours are not kept either.
+
+## Does it work with real diagrams?
+
+I took one diagram from each of 478 public repositories that I had not used to write the program, and compared the result with what the PlantUML engine itself draws:
+
+- It converted 412 of the 478. The rest are mostly activity and C4 diagrams.
+- PlantUML could draw 364 of those 412 without a network. Mermaid 13 accepted all 364, and Mermaid 11.4 accepted 361.
+- Of their 6,034 arrows and lines, 98.4% join the same two things.
+
+Those are the results of the first attempt. [How it was measured](docs/accuracy.md) has the rest, with the mistakes that it found and are now fixed.
+
+## Options
+
+| Option | What it does |
+| --- | --- |
+| `--markdown` | Puts the result in a ` ```mermaid ` block. It is always so if there are several diagrams |
+| `--help` | Shows the help |
+
+It reads the files that you name, or the standard input. The exit code is 0 if everything was converted, 1 if a diagram was not, and 2 if a file could not be read.
+
+From JavaScript, `convert(text)` gives `{ kind, mermaid, losses }` for each diagram, or `{ kind, problem }`.
+
+## If a diagram comes out wrong
+
+Please [open an issue](https://github.com/EyesTechno/puml2mermaid/issues) with the PlantUML text. Each statement is a rule, a pattern and what to do with it, in the file of its kind of diagram: [sequence](src/sequence.js), [class](src/class.js), [state](src/state.js) or [component](src/flow.js). A new statement needs its rule and a test.
+
+## License
+
+[MIT](LICENSE)

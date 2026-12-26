@@ -1,0 +1,38 @@
+{
+  "name": "puml2mermaid",
+  "version": "0.1.0",
+  "description": "Convert PlantUML diagrams to Mermaid, and see what could not be converted",
+  "keywords": [
+    "plantuml",
+    "mermaid",
+    "puml",
+    "converter",
+    "diagram",
+    "uml",
+    "sequence-diagram",
+    "class-diagram"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EyesTechno/puml2mermaid.git"
+  },
+  "exports": "./src/convert.js",
+  "bin": {
+    "puml2mermaid": "bin/puml2mermaid.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "devDependencies": {
+    "mermaid": "^13.0.0"
+  }
+}
