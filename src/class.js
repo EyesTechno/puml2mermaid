@@ -1,7 +1,7 @@
 // Class diagrams, and the object and entity diagrams that share their statements.
 
 import { describeBody, relationPattern, relationText } from './arrow.js';
-import { commonRules, heading } from './common.js';
+import { commonRules, heading, HIDE } from './common.js';
 import { readMember } from './members.js';
 import { losesLetters, Names } from './names.js';
 import { NOT_UNDERSTOOD } from './reader.js';
@@ -326,7 +326,7 @@ export function readClass(reader) {
     ...noteRules({ name: NAME, addNote: (note) => diagram.addNote(note) }),
     { pattern: /^set\s+(?:namespaceSeparator|separator)\s+(?<separator>\S+)$/i,
       read: ({ separator }) => { diagram.separator = separator.toLowerCase() === 'none' ? null : separator; } },
-    { pattern: /^(?:hide|show|remove|restore)\b/i, read: (_, line) => reader.lose(line, 'nothing is hidden') },
+    { pattern: HIDE, read: (_, line) => reader.lose(line, 'nothing is hidden') },
     { pattern: DECLARATION, read: (groups, line) => diagram.declare(groups, line) },
     { pattern: /^together\s*\{$/i, read: () => diagram.scopes.push({ path: [], classesBefore: 0 }) },
     { pattern: PACKAGE, read: (groups, line) => diagram.openPackage(groups, line) },

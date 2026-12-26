@@ -1,21 +1,22 @@
 #!/usr/bin/env node
 // Puts the drawings of PlantUML, Mermaid 13 and Mermaid 11 next to each other in a picture, to look at them.
 //
-//   node measure/draw.js diagram.puml picture.png
+//   node measure/draw.js diagram.puml picture.png [FOLDER_OF_THE_C4_LIBRARY]
 
 import { readFileSync } from 'node:fs';
 import { convert } from '../src/convert.js';
 import { drawMermaid, drawPlantUml, openBrowser, VERSIONS } from './browser.js';
+import { withC4Library } from './c4-library.js';
 
 const FIRST_DIAGRAM = /@start[^]*?@end\w+/;
 
-const [file, picture] = process.argv.slice(2);
+const [file, picture, c4Folder] = process.argv.slice(2);
 const source = readFileSync(file, 'utf8').match(FIRST_DIAGRAM)[0];
 const [{ mermaid, problem }] = convert(source);
 if (problem) throw new Error(problem);
 
 const { page, close } = await openBrowser();
-const drawings = [await drawPlantUml(page, source) ?? 'PlantUML cannot draw it'];
+const drawings = [await drawPlantUml(page, withC4Library(source, c4Folder)) ?? 'PlantUML cannot draw it'];
 for (const folder of Object.values(VERSIONS)) {
   const drawing = await drawMermaid(page, mermaid, folder);
   drawings.push(drawing.svg ?? drawing.problem);

@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Container>
+title Web shop
+
+Person(buyer, "Buyer")
+System_Boundary(shop, "Web shop") {
+  Container(web, "Website", "Node.js", "Shows the products and the cart")
+  ContainerDb(orders, "Orders", "PostgreSQL")
+}
+System_Ext(bank, "Bank", "Takes the money")
+
+Rel(buyer, web, "Buys", "HTTPS")
+Rel(web, orders, "Saves the order")
+Rel(web, bank, "Asks for the payment", "API")
+@enduml

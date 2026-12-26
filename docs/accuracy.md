@@ -42,6 +42,16 @@ Written with 40 files, and then measured with others from 180 repositories, all 
 
 PlantUML in a browser cannot read files, so includes are not compared. I read what the program said about 96 repositories with files that include others. That is how I saw that it did not read paths such as `parts\all.iuml`, and now it does.
 
+## C4 diagrams
+
+Written with 100 files, and then measured with others from 271 repositories. PlantUML had version 2.14.0 of the library [C4-PlantUML](https://github.com/plantuml-stdlib/C4-PlantUML), and this program has its own definitions of the same macros.
+
+- 1 was not converted, and 58 could not be compared, almost always because they include icons from other places.
+- Both versions of Mermaid accepted the other 212. 1,771 of their 1,780 lines (99.5%) join the same things.
+- Two mistakes were silent, and are fixed: the `$type` of a system or a person, and a description written in the place of the icon.
+
+Mermaid has C4 diagrams of its own, but its documentation calls them experimental, so C4 becomes a flowchart. Each box says what it is, as in `«external_system»`, because the colours that say it in PlantUML are not kept.
+
 ## Markdown files
 
 Written with 140 files, and then tried once with 160 others. 120 of them had 351 blocks:
@@ -52,7 +62,7 @@ Written with 140 files, and then tried once with 160 others. 120 of them had 351
 
 ## Symbols
 
-`measure/symbols.js` draws 60 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change, with 6 places more and with each text also as the first and the second line of two.
+`measure/symbols.js` draws 60 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change, with 9 places more and with each text also as the first and the second line of two.
 
 ## Do it yourself
 
@@ -64,7 +74,7 @@ BROWSER_CHANNEL=chrome node measure/symbols.js
 BROWSER_CHANNEL=chrome node measure/draw.js diagram.puml picture.png
 ```
 
-`draw.js` puts the drawings of a file next to each other in a picture. `measure.js` compares the lines and the words of each diagram, and shows the files where something is different. The numbers above are from an earlier version of this script.
+`draw.js` puts the drawings of a file next to each other in a picture. `measure.js` compares the lines and the words of each diagram, and shows the files where something is different. The numbers above are from an earlier version of this script. For C4 diagrams, add `--c4` and a folder with the files of C4-PlantUML.
 
 ## What it does not prove
 

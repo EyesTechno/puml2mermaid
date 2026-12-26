@@ -20,7 +20,6 @@ const KINDS = [
 
 // The old syntax of activity diagrams, as in: (*) --> "Open the door"
 const OLD_ACTIVITY = /^\(\*\)|(?:-|=)>\s*\(\*\)/;
-const C4 = /^!include.*C4/i;
 const WORTH_IT = 0.5;
 
 /**
@@ -33,7 +32,6 @@ export function convert(text, { readInclude } = {}) {
 
 function convertDiagram({ tag, lines: written }, readInclude) {
   if (tag !== 'uml') return { kind: tag, problem: `@start${tag} diagrams are not supported yet` };
-  if (written.some((line) => C4.test(line.text))) return { kind: 'C4', problem: 'C4 diagrams are not supported yet' };
   const { lines, losses, problem } = preprocess(written, readInclude);
   if (problem) return { kind: 'unknown', problem };
   if (lines.length === 0) return { kind: 'unknown', problem: 'there is nothing to draw' };

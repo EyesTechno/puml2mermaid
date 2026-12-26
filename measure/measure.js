@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Compares what this program writes with what PlantUML draws, for all the files of a folder.
 //
-//   node measure/measure.js FOLDER [--show 20] [--json result.json]
+//   node measure/measure.js FOLDER [--show 20] [--json result.json] [--c4 FOLDER_OF_THE_C4_LIBRARY]
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { convert } from '../src/convert.js';
 import { drawMermaid, drawPlantUml, openBrowser, VERSIONS } from './browser.js';
+import { withC4Library } from './c4-library.js';
 import { compareLinks, missingWords } from './compare.js';
 import { readMermaid, readPlantUml } from './read.js';
 
@@ -15,12 +16,17 @@ const FIRST_DIAGRAM = /@start[^]*?@end\w+/;
 const TOO_LONG = 40_000;
 const WORKERS = 3;
 
+const { values, positionals: [folder] } = parseArgs({
+  allowPositionals: true,
+  options: { show: { type: 'string', default: '0' }, json: { type: 'string' }, c4: { type: 'string' } },
+});
+
 async function measureFile(page, file) {
   const source = readFileSync(file, 'utf8').match(FIRST_DIAGRAM)?.[0];
   if (!source) return { status: 'no diagram' };
   const [{ kind, mermaid, problem, losses }] = convert(source);
   if (problem) return { status: 'not converted', kind, problem };
-  const svg = await drawPlantUml(page, source);
+  const svg = await drawPlantUml(page, withC4Library(source, values.c4));
   if (!svg) return { status: 'PlantUML cannot draw it', kind };
   const drawings = [];
   for (const [version, folder] of Object.entries(VERSIONS)) {
@@ -102,10 +108,6 @@ function toLookAt([file, { status, problem, refused = [], links, words, losses =
   ].filter(Boolean).map((text) => `${file} ${text}`);
 }
 
-const { values, positionals: [folder] } = parseArgs({
-  allowPositionals: true,
-  options: { show: { type: 'string', default: '0' }, json: { type: 'string' } },
-});
 const results = await measureAll(readdirSync(folder).sort().map((name) => join(folder, name)));
 console.table(summary(results));
 console.log(Object.entries(results).flatMap(toLookAt).slice(0, Number(values.show)).join('\n'));

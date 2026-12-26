@@ -1,7 +1,7 @@
 // Component, deployment and use case diagrams. Mermaid has none of them, so they become flowcharts.
 
 import { describeBody, relationPattern, relationText } from './arrow.js';
-import { commonRules } from './common.js';
+import { commonRules, HIDE } from './common.js';
 import { linkLine, SHAPES, writeFlowchart } from './flowchart.js';
 import { Names } from './names.js';
 import { noteRules } from './notes.js';
@@ -149,7 +149,9 @@ export function readFlow(reader) {
   reader.apply([
     ...commonRules(settings),
     ...noteRules({ name: NAME, addNote: (note) => diagram.addNote(note) }),
-    { pattern: /^(?:hide|show|remove|restore)\b/i, read: (_, line) => reader.lose(line, 'nothing is hidden') },
+    { pattern: HIDE, read: (_, line) => reader.lose(line, 'nothing is hidden') },
+    // The names of components are written whole here, with their dots.
+    { pattern: /^set\s+(?:namespaceSeparator|separator)\b/i, read: () => {} },
     { pattern: DECLARATION, read: declare },
     { pattern: SHORT_DECLARATION, read: declare },
     { pattern: ALIAS_DECLARATION, read: declare },

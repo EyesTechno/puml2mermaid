@@ -71,7 +71,6 @@ test('what is not supported says so and gives no Mermaid text', () => {
   assert.equal(activity.mermaid, undefined);
   assert.match(activity.problem, /old syntax of activity diagrams/);
   assert.match(convert('@startmindmap\n* a\n@endmindmap')[0].problem, /@startmindmap/);
-  assert.match(convertBody('!include <C4/C4_Context>', 'Person(a, "b")').problem, /C4/);
   assert.match(convertBody().problem, /nothing to draw/);
 });
 
@@ -91,4 +90,10 @@ test('the report puts the styling together', () => {
 
 test('the name of the frame around a diagram is text, so its loss is important', () => {
   assert.deepEqual(reasons('mainframe Pay', 'A -> B'), ['Mermaid has no frame around the diagram']);
+});
+
+test("a comment starts with a line or ends with it, and /' in the middle of a line is text", () => {
+  const lines = mermaidLines(
+    "/' one '/ A -> B : a/'b", "A -> B : two /' c '/", "/' many", "lines '/", 'A -> B : three');
+  assert.deepEqual(lines.slice(3), ["A->>B: a/'b", 'A->>B: two', 'A->>B: three']);
 });
