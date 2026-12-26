@@ -29,6 +29,13 @@ export class Reader {
     return this.lines.slice(start, start + length);
   }
 
+  /** Like takeUntil, with the line that fits `end` too. */
+  takeThrough(end) {
+    const start = this.position;
+    this.takeUntil(end);
+    return this.lines.slice(start, this.position);
+  }
+
   lose(line, reason) {
     this.losses.push({ line: line.number, text: line.text, reason });
   }

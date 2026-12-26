@@ -1,19 +1,13 @@
 // Component, deployment and use case diagrams. Mermaid has none of them, so they become flowcharts.
 
 import { describeBody, relationPattern, relationText } from './arrow.js';
-import { commonRules, heading } from './common.js';
+import { commonRules } from './common.js';
+import { linkLine, SHAPES, writeFlowchart } from './flowchart.js';
 import { Names } from './names.js';
 import { noteRules } from './notes.js';
 import { COLOURS, STEREOTYPE } from './patterns.js';
-import { joinLines, toMermaidText, unquote } from './text.js';
+import { asOneText, toMermaidText, unquote } from './text.js';
 
-// The brackets that draw each thing in a flowchart. The rest are rectangles.
-const SHAPES = {
-  actor: ['((', '))'], person: ['((', '))'], usecase: ['([', '])'], interface: ['((', '))'], circle: ['((', '))'],
-  database: ['[(', ')]'], storage: ['[(', ')]'], queue: ['[[', ']]'], collections: ['[[', ']]'], stack: ['[[', ']]'],
-  cloud: ['(', ')'], card: ['(', ')'], hexagon: ['{{', '}}'],
-};
-const RECTANGLE = ['[', ']'];
 const OTHER_KINDS = [
   'action', 'agent', 'artifact', 'boundary', 'component', 'control', 'entity', 'file', 'folder', 'frame', 'label',
   'node', 'package', 'port', 'portin', 'portout', 'process', 'rectangle',
@@ -81,9 +75,9 @@ class FlowDiagram {
 
   readLongLabel(start, line) {
     if (line.text.endsWith(']')) return toMermaidText(start);
-    const lines = this.reader.takeUntil(/\]$/);
-    const lastText = this.reader.lines[this.reader.position - 1]?.text.replace(/\]$/, '') ?? '';
-    return joinLines([{ text: start }, ...lines, { text: lastText }]);
+    const lines = this.reader.takeThrough(/\]$/);
+    const text = asOneText([{ text: start }, ...lines]);
+    return toMermaidText(text.replace(/\]$/, ''));
   }
 
   openContainer(thing) {
@@ -129,16 +123,6 @@ class FlowDiagram {
     const note = this.add(name ?? `note ${this.noteCount}`, 'note', text);
     if (target) this.links.push({ from: note, to: target, line: '-.-', label: '' });
   }
-
-  toMermaid(settings) {
-    const type = `flowchart ${settings.direction ?? 'TB'}`;
-    const lines = [...heading(type, settings.title), ...this.root.children.flatMap((thing) => thingLines(thing, 1))];
-    for (const { from, to, line, label } of this.links) {
-      const text = label ? `|"${label}"|` : '';
-      lines.push(`  ${from.id} ${line}${text} ${to.id}`);
-    }
-    return lines.join('\n');
-  }
 }
 
 /** `[Shop]`, `(Buy)`, `:User:` and `() Api` say with their brackets what they are. */
@@ -154,25 +138,8 @@ function stereotypeTexts(stereotypes) {
   return [...stereotypes.matchAll(/<<(.*?)>>/g)].map((match) => `«${toMermaidText(match[1])}»`);
 }
 
-function thingLines(thing, depth) {
-  const indent = '  '.repeat(depth);
-  if (thing.isContainer && thing.children.length > 0) {
-    const inside = thing.children.flatMap((child) => thingLines(child, depth + 1));
-    return [`${indent}subgraph ${thing.id}["${thing.label}"]`, ...inside, `${indent}end`];
-  }
-  const [start, end] = SHAPES[thing.kind] ?? RECTANGLE;
-  return [`${indent}${thing.id}${start}"${thing.label || ' '}"${end}`];
-}
-
 function isHead(end) {
   return /[<>*^#+]|^o$|^x$/.test(end);
-}
-
-function linkLine({ isDotted, isThick, hasStart, hasEnd }) {
-  const start = hasStart ? '<' : '';
-  if (isDotted) return hasEnd ? `${start}-.->` : '-.-';
-  if (isThick) return hasEnd ? `${start}==>` : '===';
-  return hasEnd ? `${start}-->` : '---';
 }
 
 export function readFlow(reader) {
@@ -191,5 +158,5 @@ export function readFlow(reader) {
     { pattern: /^\}$/, read: (_, line) => diagram.close(line) },
     { pattern: relationPattern(NAME), read: (groups) => diagram.relate(groups) },
   ]);
-  return diagram.toMermaid(settings);
+  return writeFlowchart(diagram.root.children, diagram.links, settings);
 }

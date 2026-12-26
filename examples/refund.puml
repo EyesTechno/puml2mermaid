@@ -1,0 +1,24 @@
+@startuml
+title Refund an order
+
+|Customer|
+start
+:Ask for a refund;
+|Shop|
+if (Less than 30 days?) then (yes)
+  fork
+    :Send the money back;
+  fork again
+    :Collect the package;
+  end fork
+else (no)
+  :Explain why not;
+  note right: The law gives 14 days
+endif
+while (Questions?) is (yes)
+  :Answer them;
+endwhile (no)
+|Customer|
+:Read the answer;
+stop
+@enduml

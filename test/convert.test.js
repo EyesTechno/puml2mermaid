@@ -62,9 +62,9 @@ test('a reserved word cannot be an id', () => {
 });
 
 test('what is not supported says so and gives no Mermaid text', () => {
-  const activity = convertBody('start', ':Work;', 'stop');
+  const activity = convertBody('(*) --> "Work"', '"Work" --> (*)');
   assert.equal(activity.mermaid, undefined);
-  assert.match(activity.problem, /activity diagrams are not supported/);
+  assert.match(activity.problem, /old syntax of activity diagrams/);
   assert.match(convert('@startmindmap\n* a\n@endmindmap')[0].problem, /@startmindmap/);
   assert.match(convertBody('!include <C4/C4_Context>', 'Person(a, "b")').problem, /C4/);
   assert.match(convertBody().problem, /not supported/);

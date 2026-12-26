@@ -8,11 +8,14 @@ const NOTE_END = /^end ?note$/i;
 /**
  * @param name the pattern of a name in this kind of diagram
  * @param addNote receives the name of the note, if it has one, its text and the name of what it is about.
- *   That name is null when the note is about the last thing before it.
+ *   That name is null when the note is about the last thing before it, and undefined when it is about nothing.
  */
 export function noteRules({ name, addNote }) {
-  const place = String.raw`^note\s+(?:left|right|top|bottom)(?:\s+of\s+(?<who>${name}))?${COLOURS}`;
+  const side = '(?:left|right|top|bottom)';
+  const start = String.raw`^(?:(?<floating>floating)\s+note(?:\s+${side})?|note\s+${side})`;
+  const place = String.raw`${start}(?:\s+of\s+(?<who>${name}))?${COLOURS}`;
   const alias = String.raw`as\s+(?<alias>[\p{L}\p{N}_.]+)${COLOURS}`;
+  const subject = ({ floating, who }) => (floating ? undefined : who ?? null);
   const takeText = (reader) => joinLines(reader.takeUntil(NOTE_END));
   return [
     {
@@ -24,11 +27,11 @@ export function noteRules({ name, addNote }) {
     },
     {
       pattern: new RegExp(String.raw`${place}\s*:\s*(?<text>.*)$`, 'iu'),
-      read: ({ who, text }) => addNote({ text: toMermaidText(text), about: who ?? null }),
+      read: (groups) => addNote({ text: toMermaidText(groups.text), about: subject(groups) }),
     },
     {
       pattern: new RegExp(`${place}$`, 'iu'),
-      read: ({ who }, line, reader) => addNote({ text: takeText(reader), about: who ?? null }),
+      read: (groups, line, reader) => addNote({ text: takeText(reader), about: subject(groups) }),
     },
     {
       pattern: new RegExp(String.raw`^note\s+"(?<text>.*)"\s+${alias}$`, 'iu'),
