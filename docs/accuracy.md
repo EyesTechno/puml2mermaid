@@ -18,6 +18,21 @@ For each file, `@plantuml/core` 1.2026.10, the official engine compiled to JavaS
 
 The last column is no longer a test with unseen files, because the program was corrected with them.
 
+## Symbols
+
+`measure/symbols.js` draws 58 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change.
+
+## Do it yourself
+
+```bash
+npm ci --ignore-scripts --prefix measure/new    # Mermaid 13, PlantUML and Playwright
+npm ci --ignore-scripts --prefix measure/old    # Mermaid 11
+BROWSER_CHANNEL=chrome node measure/measure.js my-diagrams --show 20
+BROWSER_CHANNEL=chrome node measure/symbols.js
+```
+
+`measure.js` compares the lines and the words of each diagram, and shows the files where something is different. The numbers above are from an earlier version of this script.
+
 ## What it does not prove
 
 - 38 or more of the converted files could not be compared, almost always because they include a file from the internet or from their own repository.

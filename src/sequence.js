@@ -3,7 +3,7 @@
 import { commonRules, heading, STYLING } from './common.js';
 import { Names } from './names.js';
 import { STEREOTYPE, STEREOTYPE_TEXT } from './patterns.js';
-import { joinLines, toMermaidText, unquote } from './text.js';
+import { joinLines, toBlockText, toMermaidText, unquote } from './text.js';
 
 const NAME = String.raw`"[^"]+"|[\p{L}\p{N}_.@$/]+(?:-[\p{L}\p{N}_]+)*`;
 const LEFT_HEAD = String.raw`(?:[ox](?=[-<\\/]))?(?:<<|<|\\\\|\\|//|/)?`;
@@ -143,13 +143,14 @@ class SequenceDiagram {
     if (wasCalled) this.deactivate(from, line);
   }
 
-  openBlock(kind, text) {
+  openBlock(kind, written) {
+    const text = toBlockText(written);
     const type = kind.toLowerCase();
     const isGroup = type === 'group' || type === 'partition';
     const opening = { text: isGroup ? `rect ${GREY}` : `${type} ${text}`.trimEnd(), depth: this.blocks.length };
     this.body.push(opening);
     this.blocks.push({ type, opening, text });
-    if (isGroup) this.writeAcross(text || 'group');
+    if (isGroup) this.writeAcross(toMermaidText(written) || 'group');
   }
 
   nextPart(text, line) {
@@ -299,11 +300,11 @@ function blockRules(diagram) {
   return [
     {
       pattern: /^(?<kind>alt|opt|loop|par|break|critical|group|partition)(?:\s*#\w+)*(?:\s+(?<text>.*))?$/i,
-      read: ({ kind, text }) => diagram.openBlock(kind, toMermaidText(text ?? '')),
+      read: ({ kind, text }) => diagram.openBlock(kind, text ?? ''),
     },
     {
       pattern: /^(?:else|also)(?:\s*#\w+)?(?:\s+(?<text>.*))?$/i,
-      read: ({ text }, line) => diagram.nextPart(toMermaidText(text ?? ''), line),
+      read: ({ text }, line) => diagram.nextPart(toBlockText(text ?? ''), line),
     },
     {
       pattern: /^box(?:\s+(?<title>"[^"]*"|[^#]*?))?(?:\s*#\w+)?$/i,

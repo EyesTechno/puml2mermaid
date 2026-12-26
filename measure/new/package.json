@@ -1,0 +1,9 @@
+{
+  "name": "puml2mermaid-measure-new",
+  "private": true,
+  "dependencies": {
+    "mermaid": "13.0.0",
+    "playwright-core": "1.66.1",
+    "@plantuml/core": "1.2026.10"
+  }
+}

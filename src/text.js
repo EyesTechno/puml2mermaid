@@ -8,14 +8,38 @@ const LINK = /\[\[(?<url>[^\s\]{]+)(?:\{[^}]*\})?\s*(?<label>[^\]]*)\]\]/g;
 // **bold**, //italic//, __underlined__, --struck--, ""monospaced"" and ~~waved~~
 const PAIRED_MARKS = /(\*\*|(?<!:)\/\/|__|""|~~)(?=\S)(.+?)(?<=\S)\1/g;
 
-const ENTITIES = {
-  '#': '#35;', ';': '#59;', '"': '#quot;', '<': '#lt;', '>': '#gt;',
-  '{': '#123;', '}': '#125;', ':': '#58;', '%': '#37;', '`': '#96;', '\\': '#92;',
+// ~** is not the start of bold text, but two stars.
+const ESCAPED_MARKS = /~(\*\*|\/\/|__|""|--|~~|[<#=|*[-])/g;
+// &#9989; and <U+2713>
+const NUMBERED = /&#(\d{1,7});|<U\+([\dA-F]{1,6})>/gi;
+const SPACE = 0x20;
+const FIRST_LETTER_NOT_ASCII = 0x80;
+const LAST_CHARACTER = 0x10FFFF;
+const PRIVATE_RANGE = 0xE000;
+
+// Mermaid would take these for its own syntax, or for Markdown.
+const SPECIAL = new RegExp([
+  String.raw`[#;"<>{}:%\x60\\@]`,
+  String.raw`(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])`, // _word_, but not order_id
+  String.raw`^[-+]|^\*(?=\s)`, // the start of a list
+  String.raw`(?<=^\d+)[.)](?=\s|$)`, // 1. and 1)
+  String.raw`&(?=\w)`, // &amp;
+  String.raw`\$(?=\$)|(?<=\$)\$`, // $$formula$$
+].join('|'), 'gu');
+const NAMED_ENTITIES = { '"': '#quot;', '<': '#lt;', '>': '#gt;' };
+
+const READABLE = {
+  '#38;': '&', '#58;': ':', '#64;': '@', '#95;': '_', '#123;': '{', '#125;': '}', '#quot;': '"',
 };
-const SPECIAL = /[#;"<>{}:%`\\]/g;
+const PAIRS = ['*', '~']; // *word* and ~word~, but not 0..*
 
 export function escapeText(text) {
-  return text.replace(SPECIAL, (character) => ENTITIES[character]);
+  const escaped = text.replace(SPECIAL, toEntity);
+  return PAIRS.reduce((line, mark) => (line.split(mark).length > 2 ? line.replaceAll(mark, toEntity) : line), escaped);
+}
+
+function toEntity(character) {
+  return NAMED_ENTITIES[character] ?? `#${character.codePointAt(0)};`;
 }
 
 /** Text without markup, escaped for Mermaid, with <br/> for the line breaks. */
@@ -23,20 +47,49 @@ export function toMermaidText(text) {
   return plainLines(text).map(escapeText).join('<br/>').replace(/^(<br\/>)+|(<br\/>)+$/g, '');
 }
 
-/** Text without markup on one line and not escaped, for a title: Mermaid reads it apart from the diagram. */
+/**
+ * Text without markup on one line and not escaped, for a title: Mermaid reads it apart from the diagram.
+ * There it takes `<b` for HTML and `&amp;` for a code, so these characters are written in their wide form.
+ */
 export function toPlainText(text) {
-  return plainLines(text).join(' ').trim();
+  return plainLines(text).join(' ').trim().replaceAll('<', '＜').replaceAll('>', '＞').replace(/&(?=\w+;)/g, '＆');
 }
 
 function plainLines(text) {
-  return text
+  return hideEscaped(text)
     .replace(/\\t/g, ' ')
-    .replace(/(?<!\\)\\[nlr]|%newline\(\)|%n\(\)|<br\s*\/?>/g, LINE_BREAK)
+    .replace(/\\[nlr]|%newline\(\)|%n\(\)|<br\s*\/?>/g, LINE_BREAK)
     .replace(LINK, (_, url, label) => label.trim() || url)
     .replace(STYLE_TAG, '')
     .replace(PAIRED_MARKS, '$2')
     .split(LINE_BREAK)
-    .map((line) => line.trim());
+    .map((line) => showEscaped(line.trim()));
+}
+
+/** Moves the characters after a ~, or written with their number, to a private range where they are not markup. */
+function hideEscaped(text) {
+  return text
+    .replace(ESCAPED_MARKS, (_, marks) => marks.replace(/./gu, hideCharacter))
+    .replace(NUMBERED, (written, decimal, hexadecimal) => {
+      const code = decimal ? Number(decimal) : Number.parseInt(hexadecimal, 16);
+      if (code < SPACE || code > LAST_CHARACTER) return written;
+      return code < FIRST_LETTER_NOT_ASCII ? hideCharacter(String.fromCharCode(code)) : String.fromCodePoint(code);
+    })
+    .replace(/\\\\/g, hideCharacter('\\'));
+}
+
+const hideCharacter = (character) => String.fromCodePoint(character.codePointAt(0) + PRIVATE_RANGE);
+
+function showEscaped(text) {
+  return text.replace(/[\uE000-\uE07F]/g, (hidden) => String.fromCodePoint(hidden.codePointAt(0) - PRIVATE_RANGE));
+}
+
+/**
+ * The text of a block in a sequence diagram. Mermaid 11 cuts long words there, even in the middle of a code, so
+ * what is not special in that place stays as it is.
+ */
+export function toBlockText(text) {
+  return toMermaidText(text).replace(/#(?:38;(?!\w+#59;)|(?:58|64|95|123|125|quot);)/g, (code) => READABLE[code]);
 }
 
 /** The lines of a block, such as a long note, as one text. */
