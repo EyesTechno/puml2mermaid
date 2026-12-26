@@ -8,7 +8,7 @@ import { convert } from '../src/convert.js';
 import { drawMermaid, openBrowser, VERSIONS } from './browser.js';
 
 const TEXTS = [
-  '1. first', '1) first', '- item', '* item', '+ item', '---', '=', '+a', // the start of a list or a line
+  '1. first', '1) first', '- item', '* item', '# item', '> item', '+ item', '---', '=', '+a', // the start of a line
   '*a* b', '_a_ b', 'a_b_c', '~a~', '`a`', '$x$', '$$x$$', // text styles and formulas
   '#1', '#35; x', '&#35; x', '&amp; x', 'a & b', 'a # b', // codes of characters
   '<b', 'x < y > z', 'List<String>', '{a}', '[a]', '(a)', '((a))', 'a "b" c', "it's", // brackets and quotes
@@ -51,6 +51,7 @@ export const PLACES = {
 // In these places PlantUML itself gives another meaning to the symbols.
 const IMPOSSIBLE = [
   { places: /participant|box|name|group|count/, text: /"/ },
+  { places: /relation|line/, text: /^> / }, // PlantUML draws an arrow next to the text
   { places: /stereotype/, text: /[<>]|^\(/ },
   { places: /activity lane/, text: /\|/ },
   { places: /title/, text: /^:/ },
@@ -95,7 +96,7 @@ const { page, close } = await openBrowser();
 const faults = [];
 let count = 0;
 for (const place of Object.keys(PLACES)) {
-  const allTexts = [...TEXTS, ...TEXTS.map((text) => `one\\n${text}`)];
+  const allTexts = TEXTS.flatMap((text) => [text, `one\\n${text}`, `${text}\\ntwo`]);
   for (const text of allTexts) {
     if (IMPOSSIBLE.some((rule) => rule.places.test(place) && rule.text.test(text))) continue;
     faults.push(...await check(page, place, text));

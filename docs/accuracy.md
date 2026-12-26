@@ -32,6 +32,16 @@ Written with 70 files, and then measured with others that the program had not se
 
 The script was corrected too between the first two columns, so they count some lines in another way. Most of the files that were not converted use the old syntax, with `(*)`.
 
+## Macros and variables
+
+Written with 40 files, and then measured with others from 180 repositories, all with variables, macros or conditions of their own:
+
+- PlantUML could not draw 48 of them, because they need files from other places, and 12 were not converted. Those are mostly libraries, which define macros and have no diagram.
+- Both versions of Mermaid accepted the 117 that could be compared. 1,352 of their 1,382 lines (97.8%) join the same things, and 6,145 of 6,454 words (95.2%) are in the three drawings.
+- Many of the missing words were in labels of several lines that start like a list, `- one\n- two`. Mermaid 11 wrote "Unsupported markdown" there, and this is fixed.
+
+PlantUML in a browser cannot read files, so includes are not compared. I read what the program said about 96 repositories with files that include others. That is how I saw that it did not read paths such as `parts\all.iuml`, and now it does.
+
 ## Markdown files
 
 Written with 140 files, and then tried once with 160 others. 120 of them had 351 blocks:
@@ -42,7 +52,7 @@ Written with 140 files, and then tried once with 160 others. 120 of them had 351
 
 ## Symbols
 
-`measure/symbols.js` draws 58 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change, with 6 places more and with each text also as a second line.
+`measure/symbols.js` draws 60 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change, with 6 places more and with each text also as the first and the second line of two.
 
 ## Do it yourself
 

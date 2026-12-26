@@ -36,6 +36,7 @@ const READABLE = {
 // Mermaid 11 undoes the codes of a label with several lines before it looks for Markdown. A space without width
 // (65279) next to the mark avoids it, and in the place of ` there is another accent that looks the same (715).
 const MARKDOWN = /#(?:42|95|126|64|96);|#58;(?=\/\/)|#36;(?=#36;)|&(?=\s)/g;
+const LIST_OR_HEADING = /^(?=#(?:35|43|45|gt);|\d+#(?:41|46);)/;
 const HARMLESS = {
   '#42;': '#42;#65279;', '#95;': '#95;#65279;', '#126;': '#126;#65279;', '#64;': '#65279;#64;', '#96;': '#715;',
   '#58;': '#58;#65279;', '#36;': '#36;#65279;', '&': '#38;',
@@ -54,7 +55,8 @@ function toEntity(character) {
 /** Text without markup, escaped for Mermaid, with <br/> for the line breaks. */
 export function toMermaidText(text) {
   const label = plainLines(text).map(escapeText).join('<br/>').replace(/^(<br\/>)+|(<br\/>)+$/g, '');
-  return label.includes('<br/>') ? label.replace(MARKDOWN, (mark) => HARMLESS[mark]) : label;
+  if (!label.includes('<br/>')) return label;
+  return label.replace(MARKDOWN, (mark) => HARMLESS[mark]).replace(LIST_OR_HEADING, '#65279;');
 }
 
 /**

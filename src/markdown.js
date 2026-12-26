@@ -11,17 +11,18 @@ const DIAGRAM = /^[ \t]*@start\w+[^]*?^[ \t]*@end\w+.*$/gm;
 
 /**
  * @param acceptLosses replaces also the blocks that lose something important
+ * @param readInclude as in convert()
  * @returns {{ text: string, blocks: object[] }}
  *   each block has its line, isReplaced, hasComments, and its diagrams or a problem
  */
-export function convertMarkdown(text, { acceptLosses = false } = {}) {
+export function convertMarkdown(text, { acceptLosses = false, readInclude } = {}) {
   const byteOrderMark = text.startsWith('\uFEFF') ? '\uFEFF' : '';
   const lines = text.slice(byteOrderMark.length).split('\n');
   const written = [];
   const blocks = [];
   let next = 0;
   for (const found of findBlocks(lines)) {
-    const block = convertBlock(found, acceptLosses);
+    const block = convertBlock(found, { acceptLosses, readInclude });
     blocks.push(block);
     if (!block.isReplaced) continue;
     written.push(...lines.slice(next, found.start), ...mermaidBlocks(found, block.diagrams));
@@ -73,11 +74,11 @@ function withoutPrefix(line, length) {
   return line.slice(Math.min(prefix.length, length));
 }
 
-function convertBlock(found, acceptLosses) {
+function convertBlock(found, { acceptLosses, readInclude }) {
   const line = found.start + 1;
   const problem = found.problem ?? problemOf(found);
   if (problem) return { line, isReplaced: false, diagrams: [], problem };
-  const diagrams = convert(found.body).map((diagram) => moveLosses(diagram, line));
+  const diagrams = convert(found.body, { readInclude }).map((diagram) => moveLosses(diagram, line));
   const isComplete = diagrams.every(({ mermaid }) => mermaid);
   const isWhole = diagrams.every((diagram) => importantLosses(diagram).length === 0);
   const hasComments = COMMENT.test(found.body);

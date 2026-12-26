@@ -5,8 +5,6 @@ import { asOneText, toPlainText } from './text.js';
 export const STYLING = 'styling';
 // A class or a participant can be called Title or Header too, as in: Header "1" --> Page
 const NO_ARROW = String.raw`(?!(?:"[^"]*"\s*)?\S*(?:--|->|\.\.)\S*\s)`;
-const INCLUDE = 'the file is not read, so what it defines is missing';
-const PREPROCESSOR = 'variables and macros are not replaced';
 
 const loseAs = (reason) => (_, line, reader) => reader.lose(line, reason);
 
@@ -44,7 +42,7 @@ export function commonRules(settings) {
     { pattern: /^skinparam\b.*\{$/i, read: skipBraces },
     { pattern: /^<style>/i, read: skipBlock(/^<\/style>/i, STYLING) },
     { pattern: /^sprite\b.*\{$/i, read: skipBlock(/^\}$/, STYLING) },
-    { pattern: /^(skinparam|scale|sprite|!theme|!pragma|allow_?mixing)\b/i, read: loseAs(STYLING) },
+    { pattern: /^(skinparam|scale|sprite|!theme|!pragma|!option|allow_?mixing)\b/i, read: loseAs(STYLING) },
     { pattern: /^(hide|show)\s+(empty|circle|footbox|stereotype|unlinked|members?|methods?|fields?|attributes?)\b/i,
       read: loseAs(STYLING) },
     { pattern: /^mainframe\b/i, read: loseAs('Mermaid has no frame around the diagram') },
@@ -59,8 +57,6 @@ export function commonRules(settings) {
         String.raw`^(?:center |left |right )?(?:header|footer|caption)(?:\s*:|\s+${NO_ARROW}\S)`, 'i'),
       read: loseAs('Mermaid has no header, footer or caption'),
     },
-    { pattern: /^!include/i, read: loseAs(INCLUDE) },
-    { pattern: /^!/, read: loseAs(PREPROCESSOR) },
   ];
 }
 

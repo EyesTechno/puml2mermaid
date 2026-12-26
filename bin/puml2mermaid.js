@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { convert } from '../src/convert.js';
-import { isFolder, isMarkdown, writeWhole } from '../src/files.js';
+import { includesOf, isFolder, isMarkdown, writeWhole } from '../src/files.js';
 import { planFiles } from '../src/migrate.js';
 import { reportDiagram } from '../src/report.js';
 
@@ -89,8 +90,10 @@ function markdownBlock(mermaid) {
 }
 
 function readDiagrams(file) {
-  const name = file === STANDARD_INPUT ? 'input' : file;
-  return convert(readFileSync(file, 'utf8')).map((diagram) => ({ ...diagram, name }));
+  const isInput = file === STANDARD_INPUT;
+  const text = readFileSync(file, 'utf8');
+  const readInclude = isInput ? undefined : includesOf(file, dirname(file));
+  return convert(text, { readInclude }).map((diagram) => ({ ...diagram, name: isInput ? 'input' : file }));
 }
 
 try {

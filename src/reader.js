@@ -6,10 +6,10 @@
 export const NOT_UNDERSTOOD = 'not understood';
 
 export class Reader {
-  constructor(lines) {
+  constructor(lines, losses = []) {
     this.lines = lines;
     this.position = 0;
-    this.losses = [];
+    this.losses = losses;
   }
 
   next() {

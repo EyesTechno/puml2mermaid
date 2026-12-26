@@ -3,6 +3,7 @@
 import { ACTIVITY_LINE, readActivity } from './activity.js';
 import { readClass } from './class.js';
 import { readFlow } from './flow.js';
+import { preprocess } from './preprocess.js';
 import { NOT_UNDERSTOOD, Reader } from './reader.js';
 import { readSequence } from './sequence.js';
 import { findDiagrams } from './source.js';
@@ -22,24 +23,34 @@ const OLD_ACTIVITY = /^\(\*\)|(?:-|=)>\s*\(\*\)/;
 const C4 = /^!include.*C4/i;
 const WORTH_IT = 0.5;
 
-/** @returns {{ kind: string, mermaid?: string, losses?: object[], problem?: string }[]} */
-export function convert(text) {
-  return findDiagrams(text).map(convertDiagram);
+/**
+ * @param readInclude reads the files that a diagram includes, as in includesOf(). Without it they are not read.
+ * @returns {{ kind: string, mermaid?: string, losses?: object[], problem?: string }[]}
+ */
+export function convert(text, { readInclude } = {}) {
+  return findDiagrams(text).map((diagram) => convertDiagram(diagram, readInclude));
 }
 
-function convertDiagram({ tag, lines }) {
+function convertDiagram({ tag, lines: written }, readInclude) {
   if (tag !== 'uml') return { kind: tag, problem: `@start${tag} diagrams are not supported yet` };
-  if (lines.some((line) => C4.test(line.text))) return { kind: 'C4', problem: 'C4 diagrams are not supported yet' };
+  if (written.some((line) => C4.test(line.text))) return { kind: 'C4', problem: 'C4 diagrams are not supported yet' };
+  const { lines, losses, problem } = preprocess(written, readInclude);
+  if (problem) return { kind: 'unknown', problem };
+  if (lines.length === 0) return { kind: 'unknown', problem: 'there is nothing to draw' };
   if (lines.some((line) => OLD_ACTIVITY.test(line.text))) {
     return { kind: 'activity', problem: 'the old syntax of activity diagrams, with (*), is not supported yet' };
   }
   const possible = KINDS.filter(({ needs }) => !needs || lines.some((line) => needs.test(line.text)));
   const results = possible.map(({ kind, read }) => attempt(kind, read, lines));
   const best = results.reduce((chosen, result) => (result.unknown < chosen.unknown ? result : chosen));
-  if (lines.length === 0 || best.unknown > lines.length * WORTH_IT) {
+  if (best.unknown > lines.length * WORTH_IT) {
     return { kind: 'unknown', problem: 'this kind of diagram is not supported yet' };
   }
-  return { kind: best.kind, mermaid: best.mermaid, losses: best.losses };
+  return { kind: best.kind, mermaid: best.mermaid, losses: inOrder([...losses, ...best.losses]) };
+}
+
+function inOrder(losses) {
+  return losses.sort((one, other) => one.line - other.line);
 }
 
 function attempt(kind, read, lines) {
