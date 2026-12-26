@@ -43,6 +43,33 @@ test('history is reported', () => {
 test('the link of a state does not hide the state', () => {
   const { kind, mermaid, losses } = convertBody('state "Ready" as A [[a.md {"Go"}]]', 'state B', 'A --> B');
   assert.equal(kind, 'state');
-  assert.deepEqual(losses, []);
+  assert.deepEqual(losses.map(({ reason }) => reason), ['the web address is not kept']);
   assert.ok(mermaid.includes('state "Ready" as A'));
+});
+
+test('states keep their colours, but not the ones with others inside', () => {
+  const lines = ['state A #LightBlue', 'state B #red {', 'state C ##blue', '}', 'A --> C'];
+  assert.deepEqual(mermaidLines(...lines).slice(-4), [
+    'classDef colour1 fill:#add8e6,color:#000000', 'class A colour1', 'classDef colour2 stroke:#0000ff',
+    'class C colour2',
+  ]);
+  assert.deepEqual(reasons(...lines), ['styling']);
+});
+
+test('a note about an arrow is part of its text', () => {
+  const lines = mermaidLines('state A {', 'state B', '}', 'A --> B : go', 'note on link : why', 'B --> B',
+    'note on link', 'one', 'two', 'end note');
+  assert.ok(lines.includes('A --> B : go<br/>why'));
+  assert.ok(lines.includes('B --> B : one<br/>two'));
+  assert.deepEqual(
+    reasons('state A', 'A --> A', 'A -[hidden]-> A', 'note on link : x'), ['there is no line for this note']);
+});
+
+test('a note about an arrow waits until the state is closed, as the arrow does', () => {
+  const lines = mermaidLines('state A {', 'state B', 'B --> A : go', '}', 'note on link : why');
+  assert.equal(lines.at(-1), 'B --> A : go<br/>why');
+});
+
+test('a state can have a name without letters', () => {
+  assert.ok(mermaidLines('state " " as A', '[*] --> A').includes('state "#32;" as A'));
 });

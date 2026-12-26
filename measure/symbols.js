@@ -11,7 +11,7 @@ const TEXTS = [
   '1. first', '1) first', '- item', '* item', '# item', '> item', '+ item', '---', '=', '+a', // the start of a line
   '*a* b', '_a_ b', 'a_b_c', '~a~', '`a`', '$x$', '$$x$$', // text styles and formulas
   '#1', '#35; x', '&#35; x', '&amp; x', 'a & b', 'a # b', // codes of characters
-  '<b', 'x < y > z', 'List<String>', '{a}', '[a]', '(a)', '((a))', 'a "b" c', "it's", // brackets and quotes
+  '<b', 'x < y > z', 'List<String>', 'List<S>', '{a}', '[a]', '(a)', '((a))', 'a "b" c', "it's", // brackets and quotes
   'a: b', 'a: b: c', 'a :b', ':a', 'a:', '::x', ':::x', 'a; b', 'a, b', 'a | b', 'a / b', 'a \\\\ b', 'a ^ b',
   'a --> b', 'a -- b', 'a -> b', '50% off', '%% no', '@a', '!a', 'end', 'graph', 'class', 'null', // Mermaid syntax
   'a@b.org', 'https://a.org/b?c=1&d=2', 'status="active"&&name={x}', 'ñ é 日本 ✓ 🎉',
@@ -22,6 +22,8 @@ export const PLACES = {
   'title': (text) => `title ${text}\nA -> B : x`,
   'sequence message': (text) => `A -> B : ${text}`,
   'sequence participant': (text) => `participant "${text}" as A\nA -> B : x`,
+  'sequence long participant': (text) => `participant A [\n${text}\n]\nA -> B : x`,
+  'sequence created participant': (text) => `A -> B : x\ncreate participant "${text}" as C\nA -> C : x`,
   'sequence note': (text) => `A -> B : x\nnote over A : ${text}`,
   'sequence block': (text) => `A -> B : x\nalt ${text}\nA -> B : y\nelse ${text}\nA -> B : z\nend`,
   'sequence group': (text) => `A -> B : x\ngroup ${text}\nA -> B : y\nend`,
@@ -29,16 +31,19 @@ export const PLACES = {
   'class name': (text) => `class "${text}" as A\nA --> B`,
   'class member': (text) => `class A {\n  ${text}\n}`,
   'class relation': (text) => `class A\nA --> B : ${text}`,
+  'class line note': (text) => `class A\nA --> B : ${text}\nnote on link : ${text}`,
   'class count': (text) => `class A\nA "${text}" --> B`,
   'class stereotype': (text) => `class A <<${text}>>`,
   'class note': (text) => `class A\nnote right of A : ${text}`,
   'state name': (text) => `state "${text}" as A\n[*] --> A`,
   'state description': (text) => `[*] --> A\nA : ${text}`,
   'state arrow': (text) => `[*] --> A : ${text}`,
+  'state line note': (text) => `[*] --> A\nA --> A : ${text}\nnote on link : ${text}`,
   'state note': (text) => `[*] --> A\nnote right of A : ${text}`,
   'component name': (text) => `component "${text}" as A\n[B] --> A`,
   'component group': (text) => `package "${text}" {\n[A]\n}`,
   'component line': (text) => `[A] --> [B] : ${text}`,
+  'component line note': (text) => `[A] --> [B] : ${text}\nnote on link : ${text}`,
   'component note': (text) => `[A]\nnote right of A : ${text}`,
   'c4 element': (text) => `!include <C4/C4_Container>\nContainer(a, "${text}", "${text}", "${text}")`,
   'c4 relation': (text) => `!include <C4/C4_Context>\nSystem(a, "A")\nRel(a, a, "${text}", "${text}")`,
@@ -55,9 +60,11 @@ export const PLACES = {
 const IMPOSSIBLE = [
   { places: /participant|box|name|group|count/, text: /"/ },
   { places: /relation|line/, text: /^> / }, // PlantUML draws an arrow next to the text
+  { places: /c4 box/, text: /<S>/ }, // the library writes more after it, so it starts a struck text
   { places: /stereotype/, text: /[<>]|^\(/ },
   { places: /activity lane/, text: /\|/ },
   { places: /title/, text: /^:/ },
+  { places: /long participant/, text: /^---$|---\\n|\\n---$/ },
   { places: /block|sequence group/, text: /^#1/ },
   // Mermaid 11 would write a formula here, and its codes do not fit.
   { places: /block/, text: /\$\$/ },

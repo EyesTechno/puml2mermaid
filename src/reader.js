@@ -4,6 +4,8 @@
 // disappears without the user knowing.
 
 export const NOT_UNDERSTOOD = 'not understood';
+// The reason of what only changes how the diagram looks.
+export const STYLING = 'styling';
 
 export class Reader {
   constructor(lines, losses = []) {

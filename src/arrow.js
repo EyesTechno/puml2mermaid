@@ -32,8 +32,14 @@ export function relationPattern(name) {
   const from = String.raw`(?<from>${name})\s*(?:"(?<fromCount>[^"]*)"\s*)?`;
   const arrow = `(?<left>${LEFT_END})?(?<body>${BODY})(?<right>${RIGHT_END})?`;
   const to = String.raw`\s*(?:"(?<toCount>[^"]*)"\s*)?(?<to>${name})`;
-  const ending = String.raw`${COLOURS}(?:\s*<<(?<stereotype>${STEREOTYPE_TEXT})>>)?${COLOURS}\s*(?::\s*(?<label>.*))?`;
+  const ending = String.raw`(?<colours>${COLOURS})(?:\s*<<(?<stereotype>${STEREOTYPE_TEXT})>>)?`
+    + String.raw`(?<lastColours>${COLOURS})\s*(?::\s*(?<label>.*))?`;
   return new RegExp(`^${from}${arrow}${to}${ending}$`, 'u');
+}
+
+/** If the line has a colour, which only flowcharts can keep. */
+export function hasColour({ body, colours, lastColours }) {
+  return body.includes('#') || Boolean(colours || lastColours);
 }
 
 export function describeBody(body) {

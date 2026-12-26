@@ -97,3 +97,8 @@ test("a comment starts with a line or ends with it, and /' in the middle of a li
     "/' one '/ A -> B : a/'b", "A -> B : two /' c '/", "/' many", "lines '/", 'A -> B : three');
   assert.deepEqual(lines.slice(3), ["A->>B: a/'b", 'A->>B: two', 'A->>B: three']);
 });
+
+test('the letter of a generic type is not a style', () => {
+  const lines = mermaidLines('A -> B : List<S>', 'A -> B : Set<B>\\n<b>old</b>');
+  assert.deepEqual(lines.slice(-2), ['A->>B: List#lt;S#gt;', 'A->>B: Set#lt;B#gt;<br/>old']);
+});

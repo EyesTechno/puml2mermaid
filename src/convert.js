@@ -3,6 +3,7 @@
 import { ACTIVITY_LINE, readActivity } from './activity.js';
 import { readClass } from './class.js';
 import { readFlow } from './flow.js';
+import { NO_ADDRESS } from './patterns.js';
 import { preprocess } from './preprocess.js';
 import { NOT_UNDERSTOOD, Reader } from './reader.js';
 import { readSequence } from './sequence.js';
@@ -20,6 +21,7 @@ const KINDS = [
 
 // The old syntax of activity diagrams, as in: (*) --> "Open the door"
 const OLD_ACTIVITY = /^\(\*\)|(?:-|=)>\s*\(\*\)/;
+const ADDRESS_WITH_WORDS = /\[\[[^\s\]{]+(?:\{[^}]*\})?\s+[^\]\s][^\]]*\]\]/;
 const WORTH_IT = 0.5;
 
 /**
@@ -44,7 +46,16 @@ function convertDiagram({ tag, lines: written }, readInclude) {
   if (best.unknown > lines.length * WORTH_IT) {
     return { kind: 'unknown', problem: 'this kind of diagram is not supported yet' };
   }
-  return { kind: best.kind, mermaid: best.mermaid, losses: inOrder([...losses, ...best.losses]) };
+  const all = [...losses, ...best.losses];
+  return { kind: best.kind, mermaid: best.mermaid, losses: inOrder([...all, ...lostAddresses(lines, all)]) };
+}
+
+/** `[[https://example.com the shop]]` in a text: only its words are kept. */
+function lostAddresses(lines, losses) {
+  const reported = new Set(losses.map(({ line }) => line));
+  return lines
+    .filter(({ number, text }) => ADDRESS_WITH_WORDS.test(text) && !reported.has(number))
+    .map(({ number, text }) => ({ line: number, text, reason: NO_ADDRESS }));
 }
 
 function inOrder(losses) {

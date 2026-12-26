@@ -1,6 +1,6 @@
 // Tells the user what is not in the Mermaid text.
 
-import { STYLING } from './common.js';
+import { STYLING } from './reader.js';
 
 /** Without these the diagram says less than before. Colours and fonts do not change what it says. */
 export function importantLosses({ losses = [] }) {

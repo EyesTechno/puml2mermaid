@@ -1,8 +1,8 @@
 // The statements that mean the same in every kind of diagram.
 
+import { STYLING } from './reader.js';
 import { asOneText, toPlainText } from './text.js';
 
-export const STYLING = 'styling';
 // A class or a participant can be called Title or Header too, as in: Header "1" --> Page
 const NO_ARROW = String.raw`(?!(?:"[^"]*"\s*)?\S*(?:--|->|\.\.)\S*\s)`;
 
@@ -44,6 +44,7 @@ export function commonRules(settings) {
     { pattern: /^skinparam\b.*\{$/i, read: skipBraces },
     { pattern: /^<style>/i, read: skipBlock(/^<\/style>/i, STYLING) },
     { pattern: /^sprite\b.*\{$/i, read: skipBlock(/^\}$/, STYLING) },
+    { pattern: /^skin\s+\w+$/i, read: loseAs(STYLING) },
     { pattern: /^(skinparam|scale|sprite|!theme|!pragma|!option|allow_?mixing)\b/i, read: loseAs(STYLING) },
     { pattern: /^(hide|show)\s+(empty|circle|footbox|stereotype|unlinked|members?|methods?|fields?|attributes?)\b/i,
       read: loseAs(STYLING) },

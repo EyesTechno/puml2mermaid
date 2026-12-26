@@ -1,12 +1,13 @@
 // Component, deployment and use case diagrams. Mermaid has none of them, so they become flowcharts.
 
 import { describeBody, relationPattern, relationText } from './arrow.js';
+import { boxStyle, lineStyle } from './colours.js';
 import { commonRules, HIDE } from './common.js';
 import { linkLine, SHAPES, writeFlowchart } from './flowchart.js';
 import { Names } from './names.js';
 import { noteRules } from './notes.js';
-import { COLOURS, STEREOTYPE } from './patterns.js';
-import { asOneText, toMermaidText, unquote } from './text.js';
+import { ADDRESS, COLOURS, NO_ADDRESS, STEREOTYPE } from './patterns.js';
+import { asOneText, stackTexts, toMermaidText, unquote, withoutSpot } from './text.js';
 
 const OTHER_KINDS = [
   'action', 'agent', 'artifact', 'boundary', 'component', 'control', 'entity', 'file', 'folder', 'frame', 'label',
@@ -22,8 +23,8 @@ const INTERFACE = String.raw`\(\)\s*(?:"[^"]+"|${PLAIN_NAME})`;
 const SHORT_FORM = `${INTERFACE}|${COMPONENT}|${USE_CASE}|${ACTOR}`;
 const NAME = `${SHORT_FORM}|"[^"]+"|${PLAIN_NAME}`;
 
-const STEREOTYPES = String.raw`(?<stereotypes>(?:\s*${STEREOTYPE})*)(?:\s*\$\w+)*(?:\s*\[\[.*?\]\])?`;
-const ENDING = String.raw`${STEREOTYPES}${COLOURS}\s*(?<open>\{(?<empty>\s*\})?|\[(?<long>[^\]]*)\]?)?$`;
+const STEREOTYPES = String.raw`(?<stereotypes>(?:\s*${STEREOTYPE})*)(?:\s*\$\w+)*${ADDRESS}`;
+const ENDING = String.raw`${STEREOTYPES}(?<colours>${COLOURS})\s*(?<open>\{(?<empty>\s*\})?|\[(?<long>[^\]]*)\]?)?$`;
 const DECLARATION = new RegExp(
   String.raw`^(?<kind>${KIND})/?\s+(?<first>${NAME})(?<early>(?:\s*${STEREOTYPE})*)`
   + String.raw`(?:\s+as\s+(?<second>${NAME}))?${ENDING}`,
@@ -44,6 +45,7 @@ class FlowDiagram {
     this.scopes = [this.root];
     this.links = [];
     this.last = null;
+    this.lastLink = null;
     this.noteCount = 0;
   }
 
@@ -60,15 +62,17 @@ class FlowDiagram {
     return this.things.get(name) ?? this.add(name, kind, toMermaidText(name));
   }
 
-  declare({ kind, first, second, early = '', stereotypes = '', open, empty, long }, line) {
+  declare(groups, line) {
+    const { kind, first, second, early = '', stereotypes = '', open, empty, long } = groups;
     // Both `"Long name" as X` and `X as "Long name"` are valid.
     const isLabelFirst = second !== undefined && !second.startsWith('"');
     const written = readName(isLabelFirst ? second : first);
     const label = second === undefined ? written : readName(isLabelFirst ? first : second);
     const thing = this.things.get(written.name) ?? this.add(written.name, written.kind, '');
     thing.kind = kind?.toLowerCase() ?? (label.kind || written.kind);
-    thing.label = [toMermaidText(label.name), ...stereotypeTexts(early + stereotypes)].join('<br/>');
+    thing.label = stackTexts(toMermaidText(label.name), ...stereotypeTexts(early + stereotypes));
     this.last = thing;
+    this.decorate(thing, groups, line);
     if (long !== undefined) thing.label = this.readLongLabel(long, line);
     else if (open && !empty) this.openContainer(thing);
   }
@@ -80,17 +84,25 @@ class FlowDiagram {
     return toMermaidText(text.replace(/\]$/, ''));
   }
 
+  decorate(thing, { colours, address }, line) {
+    thing.style = boxStyle(colours, line, this.reader) || thing.style;
+    if (address) this.reader.lose(line, NO_ADDRESS);
+  }
+
   openContainer(thing) {
     thing.isContainer = true;
     this.scopes.push(thing);
   }
 
-  openNameless({ kind, open }, line) {
+  openNameless(groups, line) {
+    const { kind, open } = groups;
     if (!open?.startsWith('{')) {
       this.reader.lose(line, 'not understood');
       return;
     }
-    this.openContainer(this.add(`${kind} ${line.number}`, kind.toLowerCase(), toMermaidText(kind)));
+    const container = this.add(`${kind} ${line.number}`, kind.toLowerCase(), toMermaidText(kind));
+    this.decorate(container, groups, line);
+    this.openContainer(container);
   }
 
   close(line) {
@@ -98,23 +110,32 @@ class FlowDiagram {
     else this.reader.lose(line, 'there is nothing to close');
   }
 
-  relate(groups) {
+  relate(groups, line) {
     const { from, fromCount, left = '', body, right = '', toCount, to } = groups;
     const start = this.find(from);
     const end = this.find(to);
     const { isDotted, isThick, isHidden } = describeBody(body);
+    this.lastLink = null;
     if (isHidden) return;
     const texts = [fromCount, relationText(groups), toCount].filter(Boolean).map(toMermaidText);
     // A flowchart cannot have an arrow only at the start, so the line is written from the other side.
     const isReversed = isHead(left) && !isHead(right);
     const hasStart = isHead(left) && isHead(right);
     const hasEnd = isHead(left) || isHead(right);
-    this.links.push({
+    this.lastLink = {
       from: isReversed ? end : start,
       to: isReversed ? start : end,
       line: linkLine({ isDotted, isThick, hasStart, hasEnd }),
       label: texts.join(' '),
-    });
+      style: lineStyle(body, groups.colours || groups.lastColours, line, this.reader),
+    };
+    this.links.push(this.lastLink);
+  }
+
+  addToLine(text) {
+    if (!this.lastLink) return false;
+    this.lastLink.label = stackTexts(this.lastLink.label, text);
+    return true;
   }
 
   addNote({ name, text, about }) {
@@ -135,7 +156,10 @@ function readName(written) {
 }
 
 function stereotypeTexts(stereotypes) {
-  return [...stereotypes.matchAll(/<<(.*?)>>/g)].map((match) => `«${toMermaidText(match[1])}»`);
+  return [...stereotypes.matchAll(/<<(.*?)>>/g)]
+    .map((match) => toMermaidText(withoutSpot(match[1])))
+    .filter(Boolean)
+    .map((text) => `«${text}»`);
 }
 
 function isHead(end) {
@@ -148,7 +172,9 @@ export function readFlow(reader) {
   const declare = (groups, line) => diagram.declare(groups, line);
   reader.apply([
     ...commonRules(settings),
-    ...noteRules({ name: NAME, addNote: (note) => diagram.addNote(note) }),
+    ...noteRules({
+      name: NAME, addNote: (note) => diagram.addNote(note), addToLine: (text) => diagram.addToLine(text),
+    }),
     { pattern: HIDE, read: (_, line) => reader.lose(line, 'nothing is hidden') },
     // The names of components are written whole here, with their dots.
     { pattern: /^set\s+(?:namespaceSeparator|separator)\b/i, read: () => {} },
@@ -158,7 +184,7 @@ export function readFlow(reader) {
     { pattern: /^together\s*\{$/i, read: () => diagram.scopes.push(diagram.scopes.at(-1)) },
     { pattern: NAMELESS_CONTAINER, read: (groups, line) => diagram.openNameless(groups, line) },
     { pattern: /^\}$/, read: (_, line) => diagram.close(line) },
-    { pattern: relationPattern(NAME), read: (groups) => diagram.relate(groups) },
+    { pattern: relationPattern(NAME), read: (groups, line) => diagram.relate(groups, line) },
   ]);
   return writeFlowchart(diagram.root.children, diagram.links, settings);
 }

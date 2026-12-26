@@ -2,6 +2,47 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { convertBody, mermaidLines, reasons } from './helpers.js';
 
+test('classes keep their colours, and their lines do not', () => {
+  const lines = ['class A #LightBlue', 'class B #back:navy;line:red;text:yellow', 'class C ##F00', 'A -[#red]-> B'];
+  assert.deepEqual(mermaidLines(...lines).slice(-3), [
+    'style A fill:#add8e6,color:#000000', 'style B fill:#000080,stroke:#ff0000,color:#ffff00', 'style C stroke:#ff0000',
+  ]);
+  assert.deepEqual(reasons(...lines), ['styling']);
+  assert.deepEqual(reasons('class A #red|blue'), ['styling']);
+  assert.deepEqual(reasons('package p #red {', 'class A', '}'), ['styling']);
+});
+
+test('a note about a line is part of its text', () => {
+  const lines = ['class A', 'A --> B : uses', 'note on link #pink : 1. why', 'A --> C'];
+  lines.push('note right on link', 'x', 'end note');
+  const mermaid = mermaidLines(...lines);
+  assert.ok(mermaid.includes('A --> B : uses<br/>#65279;1#46; why'));
+  assert.ok(mermaid.includes('A --> C : x'));
+  assert.deepEqual(reasons(...lines), ['styling']);
+  assert.deepEqual(reasons('class A', 'note on link : x'), ['there is no line for this note']);
+});
+
+test('the text on the line of a note is reported', () => {
+  assert.deepEqual(reasons('note "x" as N', 'class A', 'N .. A : why'), ['Mermaid has no text on the line of a note']);
+});
+
+test('a class can have a name without letters', () => {
+  assert.ok(mermaidLines('class " " as A').includes('class A["#32;"]'));
+});
+
+test('two colons can be part of the name of a class', () => {
+  const lines = mermaidLines('class CP::V3', 'class Order', 'CP::V3 --> Order::total');
+  assert.equal(lines.at(-1), 'CP_V3 --> Order');
+  assert.equal(mermaidLines('package p {', 'class CP::V3', 'CP::V3 --> Order', '}').at(-1), 'p_CP_V3 --> p_Order');
+});
+
+test('web addresses are reported', () => {
+  const lost = ['the web address is not kept'];
+  assert.deepEqual(reasons('class A [[https://a.org]]'), lost);
+  assert.deepEqual(reasons('class A', 'A --> B : see [[https://a.org the shop]]'), lost);
+  assert.deepEqual(reasons('class A', 'A --> B : [[https://a.org]]'), []);
+});
+
 test('a whole class diagram', () => {
   const { kind, mermaid, losses } = convertBody(
     'package shop {',

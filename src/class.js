@@ -1,13 +1,14 @@
 // Class diagrams, and the object and entity diagrams that share their statements.
 
-import { describeBody, relationPattern, relationText } from './arrow.js';
+import { describeBody, hasColour, relationPattern, relationText } from './arrow.js';
+import { boxStyle } from './colours.js';
 import { commonRules, heading, HIDE } from './common.js';
 import { readMember } from './members.js';
 import { losesLetters, Names } from './names.js';
-import { NOT_UNDERSTOOD } from './reader.js';
+import { NOT_UNDERSTOOD, STYLING } from './reader.js';
 import { noteRules } from './notes.js';
-import { COLOURS, STEREOTYPE } from './patterns.js';
-import { toMermaidText, unquote } from './text.js';
+import { ADDRESS, COLOURS, NO_ADDRESS, STEREOTYPE } from './patterns.js';
+import { NO_TEXT, stackTexts, toMermaidText, unquote, withoutSpot } from './text.js';
 
 // A colon alone starts a label, but two are part of a name: shop::Order
 const PLAIN_NAME = String.raw`\.?[\p{L}\p{N}_$@\\?](?:[\p{L}\p{N}_.$@\\/?]|::)*(?:-[\p{L}\p{N}_]+)*`;
@@ -31,16 +32,16 @@ const KEYWORD = Object.keys(KEYWORDS)
 
 const DECLARATION = new RegExp(
   String.raw`^(?:[-+#~]\s*)?(?<keyword>${KEYWORD})\s+(?<first>${NAME})(?:\s+as\s+(?<second>${NAME}))?${STEREOTYPES}`
-  + String.raw`(?:\s*\[\[.*?\]\])?${COLOURS}(?:\s+extends\s+(?<parents>[^{]+?))?`
+  + String.raw`${ADDRESS}(?<colours>${COLOURS})(?:\s+extends\s+(?<parents>[^{]+?))?`
   + String.raw`(?:\s+implements\s+(?<interfaces>[^{]+?))?`
-  + String.raw`${COLOURS}\s*(?<body>\{(?<inline>.*)\}|\{)?$`,
+  + String.raw`(?<lastColours>${COLOURS})\s*(?<body>\{(?<inline>.*)\}|\{)?$`,
   'iu',
 );
 
 const PACKAGE = new RegExp(
   String.raw`^(?<keyword>package|namespace|rectangle|folder|frame|node|cloud|database|component)`
   + String.raw`(?:\s+(?<first>${NAME}|[^"{<#]+?))?(?:\s+as\s+(?<second>${NAME}))?(?:\s*${STEREOTYPE})*`
-  + String.raw`(?:\s*\[\[.*?\]\])?${COLOURS}\s*\{(?<empty>\s*\})?$`,
+  + String.raw`${ADDRESS}(?<colours>${COLOURS})\s*\{(?<empty>\s*\})?$`,
   'iu',
 );
 
@@ -68,6 +69,7 @@ class ClassDiagram {
     this.notes = new Map();
     this.freeNotes = [];
     this.lastClass = null;
+    this.lastRelation = null;
   }
 
   get path() {
@@ -112,11 +114,17 @@ class ClassDiagram {
     const declared = this.find(isLabelFirst ? second : first);
     if (second !== undefined) declared.label = toMermaidText(unquote(isLabelFirst ? first : second));
     this.lastClass = declared;
+    this.decorate(declared, groups, line);
     this.addStereotypes(declared, KEYWORDS[keyword.toLowerCase().replace(/\s+/, ' ')], stereotypes);
     this.addParents(declared, parents, '--|>');
     this.addParents(declared, interfaces, '..|>');
     if (inline) this.addMember(declared, { ...line, text: inline.trim() });
     else if (body === '{') this.readBody(declared);
+  }
+
+  decorate(declared, { colours, lastColours, address }, line) {
+    declared.style = boxStyle(colours || lastColours, line, this.reader) || declared.style;
+    if (address) this.reader.lose(line, NO_ADDRESS);
   }
 
   addStereotypes(declared, own, written) {
@@ -154,7 +162,9 @@ class ClassDiagram {
     if (member.separator) this.reader.lose(line, 'Mermaid has no headings between members');
   }
 
-  openPackage({ keyword, first, second, empty }, line) {
+  openPackage({ keyword, first, second, empty, colours, address }, line) {
+    if (colours) this.reader.lose(line, STYLING);
+    if (address) this.reader.lose(line, NO_ADDRESS);
     const isAliasSecond = second !== undefined && !second.startsWith('"');
     const name = unquote((isAliasSecond ? first : second ?? first) ?? keyword);
     // Dots in a namespace are levels, as in Java. In quotes they are part of the text.
@@ -183,32 +193,39 @@ class ClassDiagram {
   relate(groups, line) {
     const { left = '', body, right = '' } = groups;
     const { isDotted, isHidden } = describeBody(body);
-    if (this.attachNote(groups)) return;
+    if (this.attachNote(groups)) {
+      if (groups.label) this.reader.lose(line, 'Mermaid has no text on the line of a note');
+      return;
+    }
     if (this.isPackage(groups.from) || this.isPackage(groups.to)) {
       this.reader.lose(line, 'Mermaid cannot join packages in a class diagram');
       return;
     }
     const from = this.findEnd(groups.from);
     const to = this.findEnd(groups.to);
+    this.lastRelation = null;
     if (isHidden) return;
+    if (hasColour(groups)) this.reader.lose(line, STYLING);
     const fromHead = LEFT_HEADS[left] ?? '';
     const toHead = RIGHT_HEADS[right] ?? '';
-    this.relations.push({
+    this.lastRelation = {
       from,
       fromCount: groups.fromCount ?? COUNTS[left],
       arrow: `${fromHead}${isDotted ? '..' : '--'}${toHead}`,
       toCount: groups.toCount ?? COUNTS[right],
       to,
       label: relationText(groups),
-    });
+    };
+    this.relations.push(this.lastRelation);
     const isLost = (left && !fromHead && !COUNTS[left]) || (right && !toHead && !COUNTS[right]);
     if (isLost) this.reader.lose(line, 'Mermaid does not have this end of a line');
   }
 
   // In `Order::total --> Price` the line starts at a member. Mermaid only joins classes.
   findEnd(name) {
-    const hasMember = this.separator !== '::' && !name.startsWith('"');
-    return this.find(hasMember ? name.replace(/::.*$/, '') : name);
+    const { path, name: ownName } = splitName(name, this.separator);
+    const isWhole = this.separator === '::' || name.startsWith('"') || this.lookUp(path, ownName);
+    return this.find(isWhole ? name : name.replace(/::.*$/, ''));
   }
 
   isPackage(name) {
@@ -234,6 +251,12 @@ class ClassDiagram {
     return true;
   }
 
+  addToLine(text) {
+    if (!this.lastRelation) return false;
+    this.lastRelation.note = stackTexts(this.lastRelation.note, text);
+    return true;
+  }
+
   addNote({ name, text, about }) {
     const target = about ? this.findEnd(about) : about === null && this.lastClass;
     const note = { text, targets: target ? [target] : [] };
@@ -247,6 +270,9 @@ class ClassDiagram {
     for (const [path, members] of this.byPackage()) lines.push(...packageLines(path, members));
     for (const relation of this.relations) lines.push(`  ${relationLine(relation)}`);
     for (const note of [...this.notes.values(), ...this.freeNotes]) lines.push(...noteLines(note));
+    for (const { id, style } of this.classes.values()) {
+      if (style) lines.push(`  style ${id} ${style}`);
+    }
     return lines.join('\n');
   }
 
@@ -277,7 +303,7 @@ function packageLines(path, members) {
 }
 
 function classLines({ id, label, stereotypes, members }, indent) {
-  const start = label === id ? `${indent}class ${id}` : `${indent}class ${id}["${label}"]`;
+  const start = label === id ? `${indent}class ${id}` : `${indent}class ${id}["${label || NO_TEXT}"]`;
   // Mermaid draws only the first annotation, so they all go in one.
   const annotation = stereotypes.length > 0 ? [`<<${stereotypes.join(', ')}>>`] : [];
   const content = [...annotation, ...members];
@@ -285,9 +311,9 @@ function classLines({ id, label, stereotypes, members }, indent) {
   return [`${start} {`, ...content.map((text) => `${indent}  ${text}`), `${indent}}`];
 }
 
-function relationLine({ from, fromCount, arrow, toCount, to, label }) {
+function relationLine({ from, fromCount, arrow, toCount, to, label, note }) {
   const parts = [from.id, countText(fromCount), arrow, countText(toCount), to.id].filter(Boolean);
-  const text = label ? toMermaidText(label) : '';
+  const text = stackTexts(label && toMermaidText(label), note);
   return text ? `${parts.join(' ')} : ${text}` : parts.join(' ');
 }
 
@@ -308,11 +334,6 @@ function splitName(written, separator) {
   return { path: parts.slice(0, -1), name: parts.at(-1) ?? plain, generic: generic ?? '' };
 }
 
-// `<< (S,#FF7700) Singleton >>` also says the letter and colour of the circle.
-function withoutSpot(stereotype) {
-  return stereotype.replace(/^\s*\([^)]*\)/, '').trim();
-}
-
 // The comma in `Map<K, V>, Closeable` that separates two names is the second one.
 function splitOutsideGenerics(names) {
   return names.split(/,(?![^<]*>)/).map((name) => name.trim()).filter(Boolean);
@@ -323,7 +344,9 @@ export function readClass(reader) {
   const diagram = new ClassDiagram(reader);
   reader.apply([
     ...commonRules(settings),
-    ...noteRules({ name: NAME, addNote: (note) => diagram.addNote(note) }),
+    ...noteRules({
+      name: NAME, addNote: (note) => diagram.addNote(note), addToLine: (text) => diagram.addToLine(text),
+    }),
     { pattern: /^set\s+(?:namespaceSeparator|separator)\s+(?<separator>\S+)$/i,
       read: ({ separator }) => { diagram.separator = separator.toLowerCase() === 'none' ? null : separator; } },
     { pattern: HIDE, read: (_, line) => reader.lose(line, 'nothing is hidden') },
