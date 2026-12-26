@@ -39,3 +39,10 @@ test('an arrow of a state that is written inside it goes after it', () => {
 test('history is reported', () => {
   assert.match(reasons('[*] --> A', 'A --> [H]')[0], /no history/);
 });
+
+test('the link of a state does not hide the state', () => {
+  const { kind, mermaid, losses } = convertBody('state "Ready" as A [[a.md {"Go"}]]', 'state B', 'A --> B');
+  assert.equal(kind, 'state');
+  assert.deepEqual(losses, []);
+  assert.ok(mermaid.includes('state "Ready" as A'));
+});

@@ -11,7 +11,8 @@ const HISTORY = String.raw`(?:${PLAIN_NAME})?\[H\*?\]`;
 const NAME = String.raw`\[\*\]|${HISTORY}|"[^"]+"|${PLAIN_NAME}`;
 const DECLARATION = new RegExp(
   String.raw`^state\s+(?<first>"[^"]*"|${PLAIN_NAME})(?:\s+as\s+(?<second>"[^"]*"|${PLAIN_NAME}))?`
-  + String.raw`(?:\s*<<(?<stereotype>${STEREOTYPE_TEXT})>>)?${COLOURS}\s*(?:(?<open>\{)|:\s*(?<description>.*))?$`,
+  + String.raw`(?:\s*<<(?<stereotype>${STEREOTYPE_TEXT})>>)?(?:\s*\[\[.*\]\])?${COLOURS}`
+  + String.raw`\s*(?:(?<open>\{)|:\s*(?<description>.*))?$`,
   'iu',
 );
 const START_OR_END = '[*]';

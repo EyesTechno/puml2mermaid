@@ -90,3 +90,19 @@ test('a brace in its own line', () => {
 test('names in other alphabets keep their text', () => {
   assert.ok(mermaidLines('class 顧客').some((line) => line.endsWith('["顧客"]')));
 });
+
+test('packages in other alphabets keep their text, because Mermaid 11 shows no other label', () => {
+  const lines = mermaidLines('package "Aplicación" {', 'class A', '}', 'package ドメイン {', 'class B', '}');
+  assert.ok(lines.includes('namespace Aplicación {'));
+  assert.ok(lines.includes('namespace ドメイン {'));
+});
+
+test('a package with letters that Mermaid does not take is reported', () => {
+  assert.match(reasons('package सेवा {', 'class A', '}')[0], /all the letters/);
+});
+
+test('a note about a member is a note about its class', () => {
+  const { mermaid, losses } = convertBody('class A', 'note right of A::run', 'It is fast', 'end note');
+  assert.deepEqual(losses, []);
+  assert.ok(mermaid.includes('note for A "It is fast"'));
+});
