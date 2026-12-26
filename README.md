@@ -70,8 +70,9 @@ docs/shop.puml: colours, fonts and other styling were left out (lines 2, 3)
 | Class, object, entity | `classDiagram` |
 | State | `stateDiagram-v2` |
 | Component, deployment, use case | `flowchart`, because Mermaid has no such diagrams |
+| Activity | `flowchart`, with the swimlanes and partitions as boxes |
 
-Not yet: activity, C4, mind maps, Gantt and the other `@start…` kinds, and macros and variables (`!define`, `!include`, `!procedure`). Those kinds of diagram give an error. A macro in a diagram that is supported is left out, and reported.
+Not yet: the old syntax of activity diagrams, with `(*)`, C4, mind maps, Gantt and the other `@start…` kinds, and macros and variables (`!define`, `!include`, `!procedure`). Those kinds of diagram give an error. A macro in a diagram that is supported is left out, and reported.
 
 Mermaid decides where things go, so positions and hidden lines are not kept. Colours are not kept either.
 
@@ -98,7 +99,7 @@ From JavaScript, `convert(text)` gives `{ kind, mermaid, losses }` for each diag
 
 ## If a diagram comes out wrong
 
-Please [open an issue](https://github.com/EyesTechno/puml2mermaid/issues) with the PlantUML text. Each statement is a rule, a pattern and what to do with it, in the file of its kind of diagram: [sequence](src/sequence.js), [class](src/class.js), [state](src/state.js) or [component](src/flow.js). A new statement needs its rule and a test.
+Please [open an issue](https://github.com/EyesTechno/puml2mermaid/issues) with the PlantUML text. Each statement is a rule, a pattern and what to do with it, in the file of its kind of diagram: [sequence](src/sequence.js), [class](src/class.js), [state](src/state.js), [component](src/flow.js) or [activity](src/activity.js). A new statement needs its rule and a test.
 
 ## License
 

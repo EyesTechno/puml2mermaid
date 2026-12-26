@@ -1,0 +1,49 @@
+// Writes the Mermaid flowcharts, which component, deployment, use case and activity diagrams become.
+// A thing is { id, kind, label, children, isContainer }, and a link is { from, to, line, label }.
+
+import { heading } from './common.js';
+
+// The brackets that draw each thing. The rest are rectangles.
+export const SHAPES = {
+  actor: ['((', '))'], person: ['((', '))'], usecase: ['([', '])'], interface: ['((', '))'], circle: ['((', '))'],
+  database: ['[(', ')]'], storage: ['[(', ')]'], queue: ['[[', ']]'], collections: ['[[', ']]'], stack: ['[[', ']]'],
+  cloud: ['(', ')'], card: ['(', ')'], hexagon: ['{{', '}}'],
+};
+const ACTIVITY_SHAPES = {
+  action: ['(', ')'], decision: ['{', '}'], connector: ['((', '))'], procedure: ['[[', ']]'], signal: ['[/', '/]'],
+};
+const RECTANGLE = ['[', ']'];
+// These have no text. Mermaid draws them since 11.3.
+const SYMBOLS = { start: 'sm-circ', stop: 'fr-circ', end: 'cross-circ', bar: 'fork' };
+
+export function writeFlowchart(things, links, settings, shapes = SHAPES) {
+  const type = `flowchart ${settings.direction ?? 'TB'}`;
+  const lines = [...heading(type, settings.title), ...things.flatMap((thing) => thingLines(thing, shapes, 1))];
+  for (const { from, to, line, label } of links) {
+    const text = label ? `|"${label}"|` : '';
+    lines.push(`  ${from.id} ${line}${text} ${to.id}`);
+  }
+  return lines.join('\n');
+}
+
+export function writeActivity(things, links, settings) {
+  return writeFlowchart(things, links, settings, ACTIVITY_SHAPES);
+}
+
+function thingLines(thing, shapes, depth) {
+  const indent = '  '.repeat(depth);
+  if (thing.isContainer && thing.children.length > 0) {
+    const inside = thing.children.flatMap((child) => thingLines(child, shapes, depth + 1));
+    return [`${indent}subgraph ${thing.id}["${thing.label}"]`, ...inside, `${indent}end`];
+  }
+  if (SYMBOLS[thing.kind]) return [`${indent}${thing.id}@{ shape: ${SYMBOLS[thing.kind]} }`];
+  const [start, end] = shapes[thing.kind] ?? RECTANGLE;
+  return [`${indent}${thing.id}${start}"${thing.label || ' '}"${end}`];
+}
+
+export function linkLine({ isDotted, isThick, hasStart, hasEnd }) {
+  const start = hasStart ? '<' : '';
+  if (isDotted) return hasEnd ? `${start}-.->` : '-.-';
+  if (isThick) return hasEnd ? `${start}==>` : '===';
+  return hasEnd ? `${start}-->` : '---';
+}

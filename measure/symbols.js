@@ -40,12 +40,19 @@ export const PLACES = {
   'component group': (text) => `package "${text}" {\n[A]\n}`,
   'component line': (text) => `[A] --> [B] : ${text}`,
   'component note': (text) => `[A]\nnote right of A : ${text}`,
+  'activity step': (text) => `start\n:${text};`,
+  'activity question': (text) => `if (${text}) then (${text})\n:x;\nendif`,
+  'activity arrow': (text) => `:x;\n-> ${text};\n:y;`,
+  'activity lane': (text) => `|${text}|\n:x;`,
+  'activity group': (text) => `partition "${text}" {\n:x;\n}`,
+  'activity note': (text) => `:x;\nnote right: ${text}`,
 };
 
 // In these places PlantUML itself gives another meaning to the symbols.
 const IMPOSSIBLE = [
   { places: /participant|box|name|group|count/, text: /"/ },
   { places: /stereotype/, text: /[<>]|^\(/ },
+  { places: /activity lane/, text: /\|/ },
   { places: /title/, text: /^:/ },
   { places: /block|sequence group/, text: /^#1/ },
   // Mermaid 11 would write a formula here, and its codes do not fit.
@@ -53,7 +60,8 @@ const IMPOSSIBLE = [
   { places: /member/, text: /^[-+*#~]|^[{:]|^---$/ },
 ];
 
-const plain = (text) => text.normalize('NFKC').replace(/\s+/g, '');
+const OTHER_ACCENT = 'ˋ';
+const plain = (text) => text.replaceAll(OTHER_ACCENT, '`').normalize('NFKC').replace(/\s+/g, '');
 // Mermaid 11 cuts the long words of a block with a hyphen.
 const withoutHyphens = (text) => plain(text).replaceAll('-', '');
 
@@ -75,7 +83,7 @@ async function check(page, place, text) {
   for (const [version, folder] of Object.entries(VERSIONS)) {
     const drawing = await drawMermaid(page, mermaid, folder);
     const seen = drawing.problem ?? await readDrawing(page, drawing.svg);
-    const expected = simplify(text.replaceAll('\\\\', '\\').replace('&#35;', '#'));
+    const expected = simplify(text.replace('\\n', '').replaceAll('\\\\', '\\').replace('&#35;', '#'));
     const isThere = !drawing.problem && simplify(seen).includes(expected);
     const shown = JSON.stringify(seen.trim().slice(0, 90));
     if (!isThere) faults.push(`${version}, ${place}: ${text}\n  is drawn as ${shown}`);
@@ -87,7 +95,8 @@ const { page, close } = await openBrowser();
 const faults = [];
 let count = 0;
 for (const place of Object.keys(PLACES)) {
-  for (const text of TEXTS) {
+  const allTexts = [...TEXTS, ...TEXTS.map((text) => `one\\n${text}`)];
+  for (const text of allTexts) {
     if (IMPOSSIBLE.some((rule) => rule.places.test(place) && rule.text.test(text))) continue;
     faults.push(...await check(page, place, text));
     count += 1;

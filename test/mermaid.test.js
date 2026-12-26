@@ -18,8 +18,10 @@ for (const file of readdirSync(EXAMPLES)) {
 test('Mermaid accepts text with every special character', async () => {
   const text = '#1; "a" <b> {c} [d] (e) 50% `f` g:h | i \\\\ end';
   const starts = ['A -> B', 'class A\nA --> B', '[A] --> [B]', '[*] --> A'];
+  const steps = [`start\n:${text};`, `if (${text}) then (${text})\n:A;\nendif`, `|${text.replace('|', '')}|\n:A;`];
   for (const start of starts) {
     const body = `${start} : ${text}`;
     await assert.doesNotReject(mermaid.parse(convert(body)[0].mermaid), body);
   }
+  for (const body of steps) await assert.doesNotReject(mermaid.parse(convert(body)[0].mermaid), body);
 });

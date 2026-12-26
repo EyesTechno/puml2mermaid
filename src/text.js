@@ -8,6 +8,8 @@ const LINK = /\[\[(?<url>[^\s\]{]+)(?:\{[^}]*\})?\s*(?<label>[^\]]*)\]\]/g;
 // **bold**, //italic//, __underlined__, --struck--, ""monospaced"" and ~~waved~~
 const PAIRED_MARKS = /(\*\*|(?<!:)\/\/|__|""|~~)(?=\S)(.+?)(?<=\S)\1/g;
 
+// == Heading
+const HEADING = /^=+\s*(?=[\p{L}\p{N}])/u;
 // ~** is not the start of bold text, but two stars.
 const ESCAPED_MARKS = /~(\*\*|\/\/|__|""|--|~~|[<#=|*[-])/g;
 // &#9989; and <U+2713>
@@ -31,6 +33,13 @@ const NAMED_ENTITIES = { '"': '#quot;', '<': '#lt;', '>': '#gt;' };
 const READABLE = {
   '#38;': '&', '#58;': ':', '#64;': '@', '#95;': '_', '#123;': '{', '#125;': '}', '#quot;': '"',
 };
+// Mermaid 11 undoes the codes of a label with several lines before it looks for Markdown. A space without width
+// (65279) next to the mark avoids it, and in the place of ` there is another accent that looks the same (715).
+const MARKDOWN = /#(?:42|95|126|64|96);|#58;(?=\/\/)|#36;(?=#36;)|&(?=\s)/g;
+const HARMLESS = {
+  '#42;': '#42;#65279;', '#95;': '#95;#65279;', '#126;': '#126;#65279;', '#64;': '#65279;#64;', '#96;': '#715;',
+  '#58;': '#58;#65279;', '#36;': '#36;#65279;', '&': '#38;',
+};
 const PAIRS = ['*', '~']; // *word* and ~word~, but not 0..*
 
 export function escapeText(text) {
@@ -44,7 +53,8 @@ function toEntity(character) {
 
 /** Text without markup, escaped for Mermaid, with <br/> for the line breaks. */
 export function toMermaidText(text) {
-  return plainLines(text).map(escapeText).join('<br/>').replace(/^(<br\/>)+|(<br\/>)+$/g, '');
+  const label = plainLines(text).map(escapeText).join('<br/>').replace(/^(<br\/>)+|(<br\/>)+$/g, '');
+  return label.includes('<br/>') ? label.replace(MARKDOWN, (mark) => HARMLESS[mark]) : label;
 }
 
 /**
@@ -63,7 +73,7 @@ function plainLines(text) {
     .replace(STYLE_TAG, '')
     .replace(PAIRED_MARKS, '$2')
     .split(LINE_BREAK)
-    .map((line) => showEscaped(line.trim()));
+    .map((line) => showEscaped(line.trim().replace(HEADING, '')));
 }
 
 /** Moves the characters after a ~, or written with their number, to a private range where they are not markup. */
