@@ -26,7 +26,7 @@ export function noteRules({ name, addNote }) {
       },
     },
     {
-      pattern: new RegExp(String.raw`${place}\s*:\s*(?<text>.*)$`, 'iu'),
+      pattern: new RegExp(String.raw`${place}\s*:(?!:)\s*(?<text>.*)$`, 'iu'),
       read: (groups) => addNote({ text: toMermaidText(groups.text), about: subject(groups) }),
     },
     {

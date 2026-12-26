@@ -3,7 +3,7 @@
 import { describeBody, relationPattern, relationText } from './arrow.js';
 import { commonRules, heading } from './common.js';
 import { readMember } from './members.js';
-import { Names } from './names.js';
+import { losesLetters, Names } from './names.js';
 import { NOT_UNDERSTOOD } from './reader.js';
 import { noteRules } from './notes.js';
 import { COLOURS, STEREOTYPE } from './patterns.js';
@@ -163,6 +163,7 @@ class ClassDiagram {
     const isComplete = parts.length > 1 && parts[0] === this.path[0];
     const path = isPlain || isComplete ? parts : [name];
     for (const used of [name, second, path.at(-1)]) this.packages.add(unquote(used ?? name));
+    if (path.some(losesLetters)) this.reader.lose(line, 'Mermaid does not take all the letters of this name');
     this.scopes.push({ path, isComplete, classesBefore: this.classes.size });
     if (empty) this.closeScope(line);
   }
@@ -264,7 +265,7 @@ class ClassDiagram {
   namespaceId(path) {
     const ids = path.map((part, index) => {
       const names = index === 0 ? this.names : new Names();
-      return names.idFor(`package ${part}`, part);
+      return names.readableIdFor(`package ${part}`, part);
     });
     return ids.join('.');
   }
