@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { convert } from '../src/convert.js';
 import { reportDiagram } from '../src/report.js';
-import { convertBody, mermaidLines } from './helpers.js';
+import { convertBody, mermaidLines, reasons } from './helpers.js';
 
 test('a file can have several diagrams', () => {
   const kinds = convert('@startuml\nA -> B\n@enduml\ntext\n@startuml\nclass C\n@enduml').map(({ kind }) => kind);
@@ -86,4 +86,8 @@ test('the report puts the styling together', () => {
     'x.puml:5: !include x\n  the file is not read, so what it defines is missing',
     'x.puml: colours, fonts and other styling were left out (lines 2, 3)',
   ]);
+});
+
+test('the name of the frame around a diagram is text, so its loss is important', () => {
+  assert.deepEqual(reasons('mainframe Pay', 'A -> B'), ['Mermaid has no frame around the diagram']);
 });

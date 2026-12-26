@@ -32,6 +32,14 @@ Written with 70 files, and then measured with others that the program had not se
 
 The script was corrected too between the first two columns, so they count some lines in another way. Most of the files that were not converted use the old syntax, with `(*)`.
 
+## Markdown files
+
+Written with 140 files, and then tried once with 160 others. 120 of them had 351 blocks:
+
+- 276 were replaced, and nothing outside of the blocks changed.
+- 75 stayed as they were, each with its reason: 32 are of a kind that is not supported, 35 would lose something important, and 8 are not a plain block, such as one with options.
+- Of the 322 diagrams that could be converted, PlantUML could draw 310. Both versions of Mermaid accepted them all, and 3,506 of their 3,524 lines (99.5%) join the same things.
+
 ## Symbols
 
 `measure/symbols.js` draws 58 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change, with 6 places more and with each text also as a second line.
