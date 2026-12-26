@@ -87,7 +87,8 @@ function convertBlock(found, acceptLosses) {
 /** What would disappear from the document without being part of any diagram. */
 function problemOf({ prefix, info, body, isInOneQuote }) {
   if (prefix.includes('>') && !isInOneQuote) return 'the quote ends before the block';
-  if (info.trim().replace(PLANTUML, '') !== '') return 'the first line of the block has options, which Mermaid does not read';
+  const options = info.trim().replace(PLANTUML, '');
+  if (options !== '') return 'the first line of the block has options, which Mermaid does not read';
   const outside = body.replace(DIAGRAM, '');
   if (outside !== body && outside.trim() !== '') return 'the block has text outside of the diagram';
   return undefined;

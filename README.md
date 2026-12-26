@@ -93,9 +93,11 @@ Mermaid decides where things go, so positions and hidden lines are not kept. Col
 
 I took one diagram from each of 478 public repositories that I had not used to write the program, and compared the result with what the PlantUML engine itself draws:
 
-- It converted 412 of the 478. The rest are mostly activity and C4 diagrams.
+- It converted 412 of the 478. The rest were mostly activity diagrams, which it did not read yet, and C4 diagrams.
 - PlantUML could draw 364 of those 412 without a network. Mermaid 13 accepted all 364, and Mermaid 11.4 accepted 361.
 - Of their 6,034 arrows and lines, 98.4% join the same two things.
+
+Activity diagrams came later, with other files from 600 repositories: both versions accepted the 512 that could be compared, and 96.9% of the lines join the same steps. In 120 Markdown files with diagrams, it replaced 276 of the 351 blocks, kept the others with the reason, and changed nothing else.
 
 Those are the results of the first attempt. [How it was measured](docs/accuracy.md) has the rest, with the mistakes that it found and are now fixed.
 
