@@ -1,0 +1,7 @@
+{
+  "name": "puml2mermaid-measure-old",
+  "private": true,
+  "dependencies": {
+    "mermaid": "11.4.1"
+  }
+}

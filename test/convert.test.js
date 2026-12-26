@@ -22,6 +22,32 @@ test('text markup is removed and special characters are escaped', () => {
   assert.ok(mermaidLines('A -> B : **big** <color:red>#1</color>\\nend').includes('A->>B: big #35;1<br/>end'));
 });
 
+test('Mermaid would read these as Markdown or as a code, so they are escaped', () => {
+  const texts = ['1. pay', '- item', '*a* b', '_a_ b', 'a@b.org', '&amp;'];
+  const lines = mermaidLines(...texts.map((text) => `A -> B : ${text}`));
+  assert.deepEqual(lines.slice(3), [
+    'A->>B: 1#46; pay', 'A->>B: #45; item', 'A->>B: #42;a#42; b', 'A->>B: #95;a#95; b', 'A->>B: a#64;b.org',
+    'A->>B: #38;amp#59;',
+  ]);
+});
+
+test('text that cannot be taken for something else is not escaped', () => {
+  assert.ok(mermaidLines('A -> B : order_id - 0..* & 2. (x)').includes('A->>B: order_id - 0..* & 2. (x)'));
+});
+
+test('PlantUML writes characters with their number, and symbols without their meaning after a ~', () => {
+  const lines = mermaidLines('A -> B : <U+2713> &#9989; ~**x~** a \\\\ b');
+  assert.ok(lines.includes('A->>B: ✓ ✅ #42;#42;x#42;#42; a #92; b'), lines[3]);
+});
+
+test('a title has the wide form of what Mermaid 11 would take for HTML', () => {
+  assert.ok(mermaidLines('title List<String>', 'A -> B').includes('title: "List＜String＞"'));
+});
+
+test('the text of a block is easy to read, because Mermaid 11 cuts it when it is long', () => {
+  assert.ok(mermaidLines('alt status="paid": {x}', 'A -> B', 'end').includes('alt status="paid": {x}'));
+});
+
 test('a title keeps its symbols, because Mermaid does not read codes such as #59; there', () => {
   const lines = mermaidLines('title Login; "quick" & 100% #1\\nnew', 'A -> B');
   assert.ok(lines.includes(String.raw`title: "Login; \"quick\" & 100% #1 new"`), lines[1]);

@@ -35,7 +35,7 @@ function fieldText(content) {
 function memberText(text) {
   return toMermaidText(text)
     .replaceAll('<br/>', ' ')
-    .replaceAll('#58;', ':')
+    .replace(/#58;(?!\/\/)/g, ':')
     .replace(/\*$/, '#42;')
     .replace(/\$$/, '#36;');
 }
