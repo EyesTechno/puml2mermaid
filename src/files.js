@@ -4,11 +4,14 @@ import { randomUUID } from 'node:crypto';
 import {
   existsSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
-import { basename, dirname, extname, join } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 
 const PLANTUML_FILES = ['.puml', '.plantuml', '.pu', '.iuml', '.wsd'];
 const MARKDOWN_FILES = ['.md', '.markdown'];
 const OTHER_PEOPLES_FOLDERS = ['node_modules', 'vendor'];
+
+const LONGEST_INCLUDE = 1_000_000;
+const OUTSIDE = 'the file is out of the folder that is converted';
 
 const hasExtension = (file, extensions) => extensions.includes(extname(file).toLowerCase());
 
@@ -37,6 +40,37 @@ export function readText(file) {
     if (error instanceof TypeError) throw new Error('it is not in UTF-8');
     throw error;
   }
+}
+
+/**
+ * What reads the files that a diagram includes. Only the ones inside of the folder are read, also if a link leads
+ * out of it.
+ * @param file where the diagram is
+ */
+export function includesOf(file, folder) {
+  const root = realpathSync(folder);
+  return (path, from = file) => {
+    const targets = [from, file].map((one) => resolve(realpathSync(dirname(one)), path));
+    const allowed = targets.filter((target) => isInside(root, target));
+    if (allowed.length === 0) throw new Error(OUTSIDE);
+    const found = allowed.find((target) => existsSync(target));
+    if (!found) throw new Error('the file is not there');
+    const real = realpathSync(found);
+    if (!isInside(root, real)) throw new Error(OUTSIDE);
+    const { size, isFile } = describeFile(real);
+    if (!isFile || size > LONGEST_INCLUDE) throw new Error('it is not a file, or it is too big');
+    return { text: readText(real), file: real };
+  };
+}
+
+function isInside(folder, path) {
+  const way = relative(folder, path);
+  return !isAbsolute(way) && way.split(/[\\/]/)[0] !== '..';
+}
+
+function describeFile(path) {
+  const about = statSync(path);
+  return { size: about.size, isFile: about.isFile() };
 }
 
 /** Writes a new file next to the old one and then changes one for the other, so it is never half written. */

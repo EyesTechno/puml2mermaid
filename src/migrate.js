@@ -1,8 +1,9 @@
 // Converts the files of a repository. Each file gives a plan, so that the user can see it before anything is written.
 
 import { existsSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { convert } from './convert.js';
-import { findFiles, isFolder, isMarkdown, readText } from './files.js';
+import { findFiles, includesOf, isFolder, isMarkdown, readText } from './files.js';
 import { convertMarkdown } from './markdown.js';
 import { reportDiagram } from './report.js';
 
@@ -13,15 +14,23 @@ const HAS_DIAGRAM = /^\s*@start\w+/m;
  *   for each file, what to write, and what to tell the user about what changes, what does not, and what is lost
  */
 export function planFiles(paths, options) {
-  const files = paths.flatMap((path) => (isFolder(path) ? findFiles(path) : [path]));
+  const folders = new Map(paths.flatMap(filesWithFolder));
   const targets = new Set();
-  return [...new Set(files)].map((file) => {
+  return [...folders].map(([file, folder]) => {
     try {
-      return isMarkdown(file) ? planMarkdown(file, options) : planPlantUml(file, targets);
+      const readInclude = includesOf(file, folder);
+      return isMarkdown(file)
+        ? planMarkdown(file, { ...options, readInclude })
+        : planPlantUml(file, { targets, readInclude });
     } catch (error) {
       return { ...emptyPlan(), left: [`${file}: ${error.message}`], isUnreadable: true };
     }
   });
+}
+
+/** Each file with the folder that its includes cannot leave. */
+function filesWithFolder(path) {
+  return isFolder(path) ? findFiles(path).map((file) => [file, path]) : [[path, dirname(path)]];
 }
 
 function emptyPlan() {
@@ -52,12 +61,12 @@ function report(diagram, name) {
 }
 
 /** The PlantUML file stays, and each of its diagrams goes to a file of its own next to it. */
-function planPlantUml(file, targets) {
+function planPlantUml(file, { targets, readInclude }) {
   const plan = emptyPlan();
   const source = readText(file);
   // A file without diagrams is there for others to include it.
   if (!HAS_DIAGRAM.test(source)) return plan;
-  for (const [index, diagram] of convert(source).entries()) {
+  for (const [index, diagram] of convert(source, { readInclude }).entries()) {
     const target = targetFor(file, index);
     if (diagram.problem) plan.left.push(...report(diagram, file));
     else planWrite(plan, { file, target, text: `${diagram.mermaid}\n`, isTaken: targets.has(target) });

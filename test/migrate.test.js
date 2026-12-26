@@ -93,3 +93,31 @@ test('the permissions of a file are kept, and no temporary file stays', { skip: 
   assert.equal(statSync(join(folder, 'a.md')).mode & 0o777, 0o640);
   assert.deepEqual(readdirSync(folder), ['a.md']);
 });
+
+test('an include is read inside of the folder that is converted, and not out of it', (t) => {
+  const files = {
+    'docs/deep/a.puml': '@startuml\n!include ../people.iuml\n!include ../../secret.iuml\nAnn -> Bob\n@enduml\n',
+    'docs/people.iuml': 'actor Ann',
+    'secret.iuml': 'actor Secret',
+  };
+  const { stderr, read } = runWith(t, files, '--write', 'docs');
+  assert.match(read('docs/deep/a.mmd'), /actor Ann/);
+  assert.doesNotMatch(read('docs/deep/a.mmd'), /Secret/);
+  assert.match(stderr, /a\.puml:3: .*secret.*\n {2}the file is out of the folder that is converted/);
+});
+
+test('an include that is a link to another folder is not read', { skip: process.platform === 'win32' }, (t) => {
+  const files = { 'docs/a.md': '```puml\n!include link.iuml\nA -> B\n```\n', 'secret.iuml': 'actor Secret' };
+  const { folder, run, read } = runWith(t, files, 'docs');
+  symlinkSync(join(folder, 'secret.iuml'), join(folder, 'docs/link.iuml'));
+  assert.match(run('--write', '--accept-losses', 'docs').stderr, /out of the folder/);
+  assert.doesNotMatch(read('docs/a.md'), /Secret/);
+});
+
+test('one file alone can only include what is in its folder', (t) => {
+  const source = '!include b.iuml\n!include ../c.iuml\nA -> B';
+  const files = { 'docs/a.puml': source, 'docs/b.iuml': 'actor A', 'c.iuml': 'actor B' };
+  const { stdout, stderr } = runWith(t, files, 'docs/a.puml');
+  assert.match(stdout, /actor A/);
+  assert.match(stderr, /out of the folder/);
+});
