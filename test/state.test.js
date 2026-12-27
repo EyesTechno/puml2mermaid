@@ -117,6 +117,21 @@ test('a note about an arrow is part of its text', () => {
     reasons('state A', 'A --> A', 'A -[hidden]-> A', 'note on link : x'), ['there is no line for this note']);
 });
 
+test('a state that is only in a hidden line is drawn', () => {
+  const lines = mermaidLines('state S {', '[*] --> A', 'A -[hidden]-> B', '}', 'S -[hidden]-> C', 'A -[hidden]-> S');
+  assert.deepEqual(lines.slice(1), [
+    'state "S" as S {', '[*] --> A', 'state "B" as B', '}', 'state "C" as C',
+  ]);
+  assert.deepEqual(reasons('[*] --> A', 'A -[hidden]-> B'), []);
+  assert.deepEqual(reasons('[*] --> A', 'A -[hidden]-> [*]'), ['a [*] with only hidden lines is not drawn']);
+});
+
+test('a line to a note that is not drawn does not make a state of the note', () => {
+  const body = ['[*] --> A', 'note "Only on Sundays" as N1 #pink', 'N1 -[hidden]-> A', 'N1 --> A'];
+  assert.deepEqual(mermaidLines(...body), ['stateDiagram-v2', '[*] --> A']);
+  assert.deepEqual(reasons(...body), ['Mermaid needs a state for each note', 'it goes to a note that is not drawn']);
+});
+
 test('a note about an arrow waits until the state is closed, as the arrow does', () => {
   const lines = mermaidLines('state A {', 'state B', 'B --> A : go', '}', 'note on link : why');
   assert.equal(lines.at(-1), 'B --> A : go<br/>why');

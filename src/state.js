@@ -33,6 +33,8 @@ class StateDiagram {
     this.lines = [];
     this.lastState = null;
     this.lastArrow = null;
+    // The notes that are not drawn, because they are not next to a state. They are not states either.
+    this.noteNames = new Set();
   }
 
   write(content) {
@@ -110,11 +112,18 @@ class StateDiagram {
   relate(groups, line) {
     const { from, left, body, right, to, label } = groups;
     const isReversed = Boolean(left) && !right;
-    const start = this.end(isReversed ? to : from, line);
-    const end = this.end(isReversed ? from : to, line);
-    this.lastArrow = null;
+    const names = isReversed ? [to, from] : [from, to];
     const { isDotted, isHidden } = describeBody(body);
-    if (isHidden) return;
+    this.lastArrow = null;
+    if (names.some((name) => this.noteNames.has(name))) {
+      if (!isHidden) this.reader.lose(line, 'it goes to a note that is not drawn');
+      return;
+    }
+    if (isHidden) {
+      this.placeEnds(names, line);
+      return;
+    }
+    const [start, end] = names.map((name) => this.end(name, line));
     this.loops.add(start, end, line);
     if (isDotted || hasStyle(groups)) this.reader.lose(line, STYLING);
     if (hasOtherEnds(groups)) this.reader.lose(line, NO_END);
@@ -125,6 +134,16 @@ class StateDiagram {
     const place = around?.arrows ?? this.open.at(-1)?.lines ?? this.lines;
     place.push(arrow);
     this.lastArrow = { place, index: place.length - 1, text };
+  }
+
+  /** A hidden line is not drawn, but its states are. Without an arrow that names them, they have to be declared. */
+  placeEnds(names, line) {
+    if (names.includes(START_OR_END)) this.reader.lose(line, 'a [*] with only hidden lines is not drawn');
+    for (const name of names) {
+      const isNew = name !== START_OR_END && !this.states.has(unquote(name));
+      this.end(name, line);
+      if (isNew) this.place(this.lastState);
+    }
   }
 
   /** The note goes in the text of the last arrow. */
@@ -201,10 +220,14 @@ function declaration({ id, label }) {
 }
 
 const NOTE_PLACE = String.raw`^note\s+(?<side>left|right|top|bottom)(?:\s+of\s+(?<who>${NAME}))?(?<colours>${COLOURS})`;
+// note "Only on Sundays" as N1 #pink
+const NOTE_NAME = new RegExp(String.raw`["\s]as\s+(?<name>${PLAIN_NAME})${COLOURS}$`, 'iu');
 
 function noteRules(diagram) {
   const skipNote = (_, line, reader) => {
     reader.lose(line, 'Mermaid needs a state for each note');
+    const name = line.text.match(NOTE_NAME)?.groups.name;
+    if (name) diagram.noteNames.add(name);
     if (!/[:"]/.test(line.text)) reader.takeUntil(/^end ?note$/i);
   };
   return [
