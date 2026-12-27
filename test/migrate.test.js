@@ -142,3 +142,11 @@ test('a folder that cannot be read does not stop the others', { skip: !canClose 
   assert.match(stderr, /not converted docs.closed: .*permission denied/);
   assert.match(read('docs/a.md'), /classDiagram/);
 });
+
+test('a PlantUML file without @startuml is not converted, and it says so', (t) => {
+  const { status, stdout, stderr, folder } = runWith(t, { 'a.puml': 'A -> B' }, '--write', 'a.puml');
+  assert.equal(status, 0);
+  assert.match(stdout, /nothing to convert/);
+  assert.match(stderr, /^a\.puml: it has no @startuml, so it is not converted/);
+  assert.deepEqual(readdirSync(folder), ['a.puml']);
+});
