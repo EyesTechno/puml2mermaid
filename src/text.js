@@ -14,6 +14,10 @@ const STYLE_TAG = new RegExp([
   '</(?:color|back|size|font|img)>',
   '<[&$][^<>]*>', // <&icon> and <$sprite>
 ].join('|'), 'gi');
+// Alone in its line it opens or closes a block of code.
+const CODE_LINE = /(^|\u0000)\s*<\/?code>\s*(?=\u0000|$)/gi;
+// <math>a^2</math> and <latex>\alpha</latex>
+const FORMULA = /<(math|latex)>(.*?)<\/\1>/gi;
 // At the end of a line it opens nothing, so it is text, as in: List<S>
 const LAST_TAG = /<(?:[biusw]|back|sub|sup|plain|code)>(?=\s*(?:\u0000|$))/gi;
 // <<include>> is written «include» in any text
@@ -120,11 +124,12 @@ export function toPlainText(text) {
 }
 
 function plainLines(text) {
-  const unmarked = hideEscaped(text)
+  const unmarked = hideEscaped(text.replace(FORMULA, formulaCode))
     .replace(/\\t/g, ' ')
     .replace(/\\[nlr]|%newline\(\)|%n\(\)|<br\s*\/?>/g, LINE_BREAK)
     .replace(LINK, (_, url, label) => label.trim() || url)
     .replace(GUILLEMETS, (_, words) => `«${words.trim()}»`)
+    .replace(CODE_LINE, '')
     .replace(LAST_TAG, (tag) => tag.replace(/./g, hideCharacter))
     .replace(STYLE_TAG, '');
   return withoutPairedMarks(unmarked)
@@ -158,6 +163,11 @@ function findSecondMark(text, mark, from) {
   let end = text.indexOf(mark, from);
   while (end !== -1 && /\s/.test(text[end - 1])) end = text.indexOf(mark, end + 1);
   return end;
+}
+
+/** In a formula, \neq is not a line break and `eq`. */
+function formulaCode(written, kind, code) {
+  return code.trim().replaceAll('\\', hideCharacter);
 }
 
 /** Moves the characters after a ~, or written with their number, to a private range where they are not markup. */

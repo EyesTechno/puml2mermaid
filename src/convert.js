@@ -34,6 +34,7 @@ const ADDRESS_WITH_WORDS = new RegExp(String.raw`\[\[${ADDRESS_URL}${ADDRESS_HIN
 const LOST_IN_TEXTS = [
   { pattern: ADDRESS_WITH_WORDS, reason: NO_ADDRESS },
   { pattern: /<img\b[^<>]*>/i, reason: 'the picture is not kept' },
+  { pattern: /<(?:math|latex)>/i, reason: 'the formula is not drawn, and its code is written' },
 ];
 const WORTH_IT = 0.5;
 const NOTHING_TO_DRAW = 'there is nothing to draw';

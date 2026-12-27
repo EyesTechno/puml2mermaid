@@ -101,6 +101,17 @@ test('a picture in a text is reported, also in a line with colours', () => {
   assert.deepEqual(losses.map(({ line, reason }) => [line, reason]), [[2, 'styling'], [2, 'the picture is not kept']]);
 });
 
+test('the marks of a block of code are not text', () => {
+  const lines = mermaidLines('class A', 'note right', 'as in', '<code>', 'List<S>', '</code>', 'end note');
+  assert.equal(lines.at(-1), 'note for A "as in<br/>List#lt;S#gt;"');
+});
+
+test('a formula is written as its code, and reported', () => {
+  const { mermaid, losses } = convertBody(String.raw`A -> B : <math>a < b</math> and <latex>x \neq y</latex>`);
+  assert.ok(mermaid.includes('A->>B: a #lt; b and x #92;neq y'));
+  assert.deepEqual(losses.map(({ reason }) => reason), ['the formula is not drawn, and its code is written']);
+});
+
 test('a diagram with thousands of blocks inside each other says so', () => {
   const problemOf = (depth, open, inside, close, tag = 'uml') => {
     const lines = [...Array(depth).fill(open), inside, ...Array(depth).fill(close)];
