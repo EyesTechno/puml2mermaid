@@ -123,6 +123,17 @@ test('a participant can be called as a block', () => {
   ]);
 });
 
+test('a participant can be called as a command', () => {
+  const lines = ['hide -> show : a', 'scale->newpage : b'];
+  assert.deepEqual(mermaidLines(...lines).slice(-2), ['hide->>show: a', 'n_scale->>newpage: b']);
+  assert.deepEqual(reasons(...lines), []);
+});
+
+test('the pages are reported', () => {
+  const lost = 'Mermaid has no pages, so all of them are in the same drawing';
+  assert.deepEqual(reasons('A -> B', 'newpage', 'A -> B', 'newpage The end', 'A -> B'), [lost, lost]);
+});
+
 test('only the inner boxes are drawn', () => {
   const lines = ['box "Out"', 'participant A', 'box "In"', 'participant B', 'end box'];
   lines.push('participant C', 'end box', 'A -> B');

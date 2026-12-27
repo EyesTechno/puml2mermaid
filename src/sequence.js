@@ -2,7 +2,7 @@
 
 import { describeBody } from './arrow.js';
 import { backgroundOf } from './colours.js';
-import { commonRules, heading } from './common.js';
+import { COMMAND_END, commonRules, heading, HIDE } from './common.js';
 import { declaration, Lives } from './lives.js';
 import { Names } from './names.js';
 import { numberRules, Numbers } from './numbers.js';
@@ -472,7 +472,11 @@ export function readSequence(reader) {
     ...blockRules(diagram),
     ...activationRules(diagram),
     ...numberRules(diagram.numbers, (text) => diagram.write(text)),
-    { pattern: /^(newpage|hide|show)\b/i, read: (_, line) => reader.lose(line, STYLING) },
+    { pattern: HIDE, read: (_, line) => reader.lose(line, STYLING) },
+    {
+      pattern: new RegExp(`^newpage${COMMAND_END}`, 'i'),
+      read: (_, line) => reader.lose(line, 'Mermaid has no pages, so all of them are in the same drawing'),
+    },
     { pattern: MESSAGE, read: (groups, line) => diagram.message(groups, line) },
     // Without a keyword a lone name is not a participant, but a statement that we do not know.
     {

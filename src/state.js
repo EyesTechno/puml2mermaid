@@ -2,7 +2,7 @@
 
 import { describeBody, hasOtherEnds, hasStyle, NO_END, relationPattern } from './arrow.js';
 import { boxStyle } from './colours.js';
-import { commonRules, heading } from './common.js';
+import { COMMAND_END, commonRules, heading, HIDE } from './common.js';
 import { Names } from './names.js';
 import { lineNoteRule } from './notes.js';
 import { ADDRESS, COLOURS, NO_ADDRESS, NO_MORE_DOTS, STEREOTYPE_TEXT } from './patterns.js';
@@ -214,7 +214,7 @@ function noteRules(diagram) {
         diagram.note(side, who, note);
       },
     },
-    { pattern: /^note\b/i, read: skipNote },
+    { pattern: new RegExp(`^note${COMMAND_END}`, 'i'), read: skipNote },
   ];
 }
 
@@ -224,7 +224,7 @@ export function readState(reader) {
   reader.apply([
     ...commonRules(settings),
     ...noteRules(diagram),
-    { pattern: /^hide\b/i, read: (_, line) => reader.lose(line, STYLING) },
+    { pattern: HIDE, read: (_, line) => reader.lose(line, STYLING) },
     { pattern: DECLARATION, read: (groups, line) => diagram.declare(groups, line) },
     { pattern: /^\}$/, read: (_, line) => diagram.close(line) },
     { pattern: /^(?:--+|\|\|+)$/, read: (_, line) => diagram.separateRegions(line) },
