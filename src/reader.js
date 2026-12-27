@@ -20,10 +20,14 @@ export class Reader {
     this.missingEnds = new Set();
   }
 
+  /** The last line that was read. */
+  get current() {
+    return this.lines[this.position - 1];
+  }
+
   next() {
-    const line = this.lines[this.position];
     this.position += 1;
-    return line;
+    return this.current;
   }
 
   /** The lines up to the one that fits `end`, which is read too. Without an end, nothing is taken. */
