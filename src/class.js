@@ -15,6 +15,8 @@ const PLAIN_NAME = String.raw`\.?[\p{L}\p{N}_$@\\?](?:[\p{L}\p{N}_.$@\\/?]|::)*$
 const GENERIC = String.raw`<[^-<>]+(?:<[^<>]*>[^<>]*)*>`;
 const NAME = String.raw`"[^"]+"|${PLAIN_NAME}(?:${GENERIC})?`;
 const RELATION = relationPattern(NAME);
+// A dot can be a line too, as in `A.B`, but `shop.Order : total` is a member of a class.
+const FULL_NAME = String.raw`[\p{L}\p{N}_$@]+(?:\.[\p{L}\p{N}_$@]+)+`;
 const ASSOCIATION_CLASS = new RegExp(
   String.raw`^\((?<first>${NAME})\s*,\s*(?<second>${NAME})\)\s*[-.]+\s*(?<third>${NAME})$`, 'u');
 const STEREOTYPES = String.raw`(?<stereotypes>(?:\s*${STEREOTYPE})*)`;
@@ -355,6 +357,10 @@ function splitOutsideGenerics(names) {
 export function readClass(reader) {
   const settings = {};
   const diagram = new ClassDiagram(reader);
+  const memberRule = (name) => ({
+    pattern: new RegExp(String.raw`^(?<name>${name})\s+:\s*(?<member>.+)$`, 'u'),
+    read: (groups, line) => diagram.addMember(diagram.find(groups.name), { ...line, text: groups.member }),
+  });
   reader.apply([
     ...commonRules(settings),
     ...noteRules({
@@ -367,12 +373,10 @@ export function readClass(reader) {
     { pattern: /^together\s*\{$/i, read: () => diagram.scopes.push({ path: [], classesBefore: 0 }) },
     { pattern: PACKAGE, read: (groups, line) => diagram.openPackage(groups, line) },
     { pattern: /^\}$/, read: (_, line) => diagram.closeScope(line) },
+    memberRule(FULL_NAME),
     { pattern: RELATION, read: (groups, line) => diagram.relate(groups, line) },
     { pattern: ASSOCIATION_CLASS, read: (groups, line) => diagram.relateToLine(groups, line) },
-    {
-      pattern: new RegExp(String.raw`^(?<name>${NAME})\s+:\s*(?<member>.+)$`, 'u'),
-      read: ({ name, member }, line) => diagram.addMember(diagram.find(name), { ...line, text: member }),
-    },
+    memberRule(NAME),
   ]);
   return diagram.toMermaid(settings);
 }

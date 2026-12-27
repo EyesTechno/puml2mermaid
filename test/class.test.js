@@ -147,3 +147,9 @@ test('a note about a member is a note about its class', () => {
   assert.deepEqual(losses, []);
   assert.ok(mermaid.includes('note for A "It is fast"'));
 });
+
+test('the class of a member can have its package before it', () => {
+  assert.deepEqual(mermaidLines('class shop.Order', 'shop.Order : total'), [
+    'classDiagram', 'namespace shop {', 'class shop_Order["Order"] {', 'total', '}', '}',
+  ]);
+});
