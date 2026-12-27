@@ -1,10 +1,14 @@
 // Gives every PlantUML name an id that Mermaid accepts: letters, digits and underscores, and no reserved word.
 
 const RESERVED = new Set([
-  'accdescr', 'acctitle', 'activate', 'actor', 'alt', 'and', 'as', 'autonumber', 'box', 'break', 'call', 'class',
-  'classdef', 'classdiagram', 'click', 'create', 'critical', 'cssclass', 'deactivate', 'default', 'destroy',
-  'direction', 'else', 'end', 'flowchart', 'graph', 'href', 'interpolate', 'link', 'linkstyle', 'links', 'loop',
-  'namespace', 'note', 'opt', 'option', 'over', 'par', 'participant', 'rect', 'state', 'style', 'subgraph', 'title',
+  'accdescr', 'acctitle', 'activate', 'actor', 'alt', 'and', 'as', 'autonumber', 'box', 'break', 'call', 'callback',
+  'class', 'classdef', 'classdiagram', 'click', 'create', 'critical', 'cssclass', 'deactivate', 'default', 'destroy',
+  'details', 'direction', 'else', 'end', 'flowchart', 'graph', 'href', 'interpolate', 'link', 'linkstyle', 'links',
+  'loop', 'namespace', 'note', 'o', 'off', 'opt', 'option', 'over', 'par', 'par_over', 'participant', 'properties',
+  'rect', 'scale', 'sequencediagram', 'state', 'statediagram', 'style', 'subgraph', 'title',
+  // Mermaid 11 calls the whole diagram `root`, and looks for the others in an object of JavaScript, which has these.
+  'root', 'constructor', 'hasownproperty', 'isprototypeof', 'propertyisenumerable', 'tolocalestring', 'tostring',
+  'valueof',
 ]);
 
 // Mermaid does not take accents that are apart from their letter, nor the letters after U+FFFF.

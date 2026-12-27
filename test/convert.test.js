@@ -90,6 +90,9 @@ test('a title can start with markup', () => {
 
 test('a reserved word cannot be an id', () => {
   assert.ok(mermaidLines('participant end', 'end -> B').includes('participant n_end as end'));
+  assert.ok(mermaidLines('A -> Properties').includes('participant n_Properties as Properties'));
+  assert.ok(mermaidLines('[*] --> A', 'A --> scale').includes('state "scale" as n_scale'));
+  assert.ok(mermaidLines('class toString').includes('class n_toString["toString"]'));
 });
 
 test('a picture in a text is reported, also in a line with colours', () => {
