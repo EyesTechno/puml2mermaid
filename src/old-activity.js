@@ -232,7 +232,7 @@ export function readOldActivity(reader) {
       name: NO_NAME, addNote: (note) => diagram.addNote(note), addToLine: (text) => diagram.addToLine(text),
     }),
     { pattern: HIDE, read: (_, line) => reader.lose(line, 'nothing is hidden') },
-    { pattern: /^else$/i,read: (_, line) => diagram.otherwise(line) },
+    { pattern: /^else$/i, read: (_, line) => diagram.otherwise(line) },
     { pattern: /^end ?if$/i, read: (_, line) => diagram.closeQuestion(line) },
     { pattern: /^partition\s+(?<written>.*)$/i, read: ({ written }, line) => diagram.openLane(written, line) },
     { pattern: /^(?:\}|end ?partition)$/i, read: (_, line) => diagram.closeLane(line) },

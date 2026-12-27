@@ -110,6 +110,11 @@ export function stackTexts(...texts) {
   return written.map((text) => (text.includes('<br/>') ? text : avoidMarkdown(text))).join('<br/>');
 }
 
+/** The texts of `<<Entity>> <<Root>>`. */
+export function stereotypeTexts(written) {
+  return [...written.matchAll(/<<(.*?)>>/g)].map((match) => toMermaidText(withoutSpot(match[1]))).filter(Boolean);
+}
+
 /** The text of a stereotype. `(S,#FF7700) Singleton` also says the letter and the colour of a circle. */
 export function withoutSpot(stereotype) {
   return stereotype.replace(/^\s*\([^)]*\)/, '').trim();

@@ -13,7 +13,7 @@ import { NOT_UNDERSTOOD, STYLING } from './reader.js';
 import { noteRules } from './notes.js';
 import { ADDRESS, COLOURS, HYPHENS, NO_ADDRESS, NO_MORE_DOTS, STEREOTYPE } from './patterns.js';
 import {
-  NO_TEXT, stackTexts, toMermaidText, toPlainText, toUnderscoredText, unquote, withoutSpot,
+  NO_TEXT, stackTexts, stereotypeTexts, toMermaidText, toPlainText, toUnderscoredText, unquote,
 } from './text.js';
 
 // A colon alone starts a label, but two are part of a name: shop::Order
@@ -167,8 +167,7 @@ class ClassDiagram {
   }
 
   addStereotypes(declared, own, written) {
-    const texts = [...written.matchAll(/<<(.*?)>>/g)].map((match) => toMermaidText(withoutSpot(match[1])));
-    for (const text of [own, ...texts]) {
+    for (const text of [own, ...stereotypeTexts(written)]) {
       if (text && !declared.stereotypes.includes(text)) declared.stereotypes.push(text);
     }
   }

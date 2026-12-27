@@ -10,7 +10,8 @@ import { Loops } from './loops.js';
 import { Names } from './names.js';
 import { noteRules } from './notes.js';
 import { ADDRESS, COLOURS, hyphensWithout, NO_ADDRESS, NO_MORE_DOTS, STEREOTYPE } from './patterns.js';
-import { asOneText, stackTexts, toMermaidText, toUnderscoredText, unquote, withoutSpot } from './text.js';
+import { NOT_UNDERSTOOD } from './reader.js';
+import { asOneText, stackTexts, stereotypeTexts, toMermaidText, toUnderscoredText, unquote } from './text.js';
 
 const OTHER_KINDS = [
   'action', 'agent', 'artifact', 'boundary', 'component', 'control', 'entity', 'file', 'folder', 'frame', 'label',
@@ -80,7 +81,8 @@ class FlowDiagram {
     const label = second === undefined ? written : readName(isLabelFirst ? first : second);
     const thing = this.things.get(written.name) ?? this.add(written.name, written.kind, '');
     thing.kind = kind?.toLowerCase() ?? (label.kind || written.kind);
-    thing.label = stackTexts(toMermaidText(label.name), ...stereotypeTexts(early + stereotypes));
+    const kinds = stereotypeTexts(early + stereotypes).map((text) => `«${text}»`);
+    thing.label = stackTexts(toMermaidText(label.name), ...kinds);
     this.last = thing;
     this.decorate(thing, groups, line);
     if (long !== undefined) thing.label = this.readLongLabel(long, line);
@@ -108,7 +110,7 @@ class FlowDiagram {
   openNameless(groups, line) {
     const { kind, open } = groups;
     if (!open?.startsWith('{')) {
-      this.reader.lose(line, 'not understood');
+      this.reader.lose(line, NOT_UNDERSTOOD);
       return;
     }
     const container = this.add(`${kind} ${line.number}`, kind.toLowerCase(), toMermaidText(kind));
@@ -168,13 +170,6 @@ function readName(written) {
   if (written.startsWith('(')) return { kind: 'usecase', name: written.slice(1, -1).trim() };
   if (written.startsWith(':')) return { kind: 'actor', name: written.slice(1, -1).trim() };
   return { kind: '', name: unquote(written) };
-}
-
-function stereotypeTexts(stereotypes) {
-  return [...stereotypes.matchAll(/<<(.*?)>>/g)]
-    .map((match) => toMermaidText(withoutSpot(match[1])))
-    .filter(Boolean)
-    .map((text) => `«${text}»`);
 }
 
 function isHead(end) {

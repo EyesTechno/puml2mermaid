@@ -1,7 +1,6 @@
 // Goes through the lines of a diagram and applies the first rule that fits each one.
 // A rule is { pattern, read(groups, line, reader) }, and has isFor(line, nextLine) if the pattern is not enough.
-// What no rule understands becomes a loss, so nothing
-// disappears without the user knowing.
+// What no rule understands becomes a loss, so nothing disappears without the user knowing.
 
 export const NOT_UNDERSTOOD = 'not understood';
 // The reason of what only changes how the diagram looks.
