@@ -1,6 +1,6 @@
 {
   "name": "puml2mermaid",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Convert PlantUML diagrams to Mermaid, and see what could not be converted",
   "keywords": [
     "plantuml",
