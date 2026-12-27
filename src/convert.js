@@ -3,7 +3,7 @@
 import { ACTIVITY_LINE, readActivity } from './activity.js';
 import { readClass } from './class.js';
 import { readFlow } from './flow.js';
-import { NO_ADDRESS } from './patterns.js';
+import { ADDRESS_HINT, ADDRESS_URL, ADDRESS_WORDS, NO_ADDRESS } from './patterns.js';
 import { preprocess } from './preprocess.js';
 import { NOT_UNDERSTOOD, Reader } from './reader.js';
 import { readSequence } from './sequence.js';
@@ -21,7 +21,7 @@ const KINDS = [
 
 // The old syntax of activity diagrams, as in: (*) --> "Open the door"
 const OLD_ACTIVITY = /^\(\*\)|(?:-|=)>\s*\(\*\)/;
-const ADDRESS_WITH_WORDS = /\[\[[^\s\]{]+(?:\{[^}]*\})?\s+[^\]\s][^\]]*\]\]/;
+const ADDRESS_WITH_WORDS = new RegExp(String.raw`\[\[${ADDRESS_URL}${ADDRESS_HINT}\s+(?=[^\]\s])${ADDRESS_WORDS}\]\]`);
 const WORTH_IT = 0.5;
 
 /**

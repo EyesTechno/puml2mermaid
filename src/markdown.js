@@ -2,12 +2,12 @@
 
 import { convert } from './convert.js';
 import { importantLosses } from './report.js';
+import { hasTextOutside } from './source.js';
 
 // A block can be inside a quote or a list, as in `> ```puml` or `- ```puml`.
-const FENCE = /^(?<prefix>(?:[ \t>]|[-*+][ \t]|\d+[.)][ \t])*)(?<fence>`{3,}|~{3,})[ \t]*(?<info>[^`]*)$/;
+const FENCE = /^(?<prefix>(?:[ \t>]|[-*+][ \t]|\d+[.)][ \t])*)(?<fence>`{3,}|~{3,}(?!~))[ \t]*(?<info>(?![ \t])[^`]*)$/;
 const COMMENT = /^[ \t]*'|\/'/m;
 const PLANTUML = /^(?:plantuml|puml)\b/i;
-const DIAGRAM = /^[ \t]*@start\w+[^]*?^[ \t]*@end\w+.*$/gm;
 
 /**
  * @param acceptLosses replaces also the blocks that lose something important
@@ -90,8 +90,7 @@ function problemOf({ prefix, info, body, isInOneQuote }) {
   if (prefix.includes('>') && !isInOneQuote) return 'the quote ends before the block';
   const options = info.trim().replace(PLANTUML, '');
   if (options !== '') return 'the first line of the block has options, which Mermaid does not read';
-  const outside = body.replace(DIAGRAM, '');
-  if (outside !== body && outside.trim() !== '') return 'the block has text outside of the diagram';
+  if (hasTextOutside(body)) return 'the block has text outside of the diagram';
   return undefined;
 }
 

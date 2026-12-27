@@ -7,7 +7,7 @@ import { findFiles, includesOf, isFolder, isMarkdown, readText } from './files.j
 import { convertMarkdown } from './markdown.js';
 import { reportDiagram } from './report.js';
 
-const HAS_DIAGRAM = /^\s*@start\w+/m;
+const HAS_DIAGRAM = /^[^\S\n]*@start\w+/m;
 
 /**
  * @returns {{ writes: { file: string, text: string }[], done: string[], left: string[], losses: string[] }[]}
