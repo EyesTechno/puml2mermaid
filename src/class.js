@@ -1,6 +1,6 @@
 // Class diagrams, and the object and entity diagrams that share their statements.
 
-import { describeBody, hasColour, relationPattern, relationText } from './arrow.js';
+import { describeBody, hasColour, relationPattern, relationTexts } from './arrow.js';
 import { boxStyle } from './colours.js';
 import { commonRules, heading, HIDE } from './common.js';
 import { readMember } from './members.js';
@@ -231,13 +231,14 @@ class ClassDiagram {
     if (hasColour(groups)) this.reader.lose(line, STYLING);
     const fromHead = LEFT_HEADS[left] ?? '';
     const toHead = RIGHT_HEADS[right] ?? '';
+    const { fromCount, words, toCount } = relationTexts(groups);
     this.lastRelation = {
       from,
-      fromCount: groups.fromCount ?? COUNTS[left],
+      fromCount: fromCount ?? COUNTS[left],
       arrow: `${fromHead}${isDotted ? '..' : '--'}${toHead}`,
-      toCount: groups.toCount ?? COUNTS[right],
+      toCount: toCount ?? COUNTS[right],
       to,
-      label: relationText(groups),
+      label: words,
     };
     this.relations.push(this.lastRelation);
     const isLost = (left && !fromHead && !COUNTS[left]) || (right && !toHead && !COUNTS[right]);

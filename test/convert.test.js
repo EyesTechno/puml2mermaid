@@ -72,6 +72,11 @@ test('a title keeps its symbols, because Mermaid does not read codes such as #59
   assert.ok(lines.includes(String.raw`title: "Login; \"quick\" & 100% #1 new"`), lines[1]);
 });
 
+test('a title can be in quotes', () => {
+  assert.ok(mermaidLines('title "Sign in"', 'A -> B').includes('title: "Sign in"'));
+  assert.ok(mermaidLines('title "Ask" and "pay"', 'A -> B').includes(String.raw`title: "\"Ask\" and \"pay\""`));
+});
+
 test('a title can start with markup', () => {
   assert.ok(mermaidLines('title **Big** plan', 'A -> B').includes('title: "Big plan"'));
 });

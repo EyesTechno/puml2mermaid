@@ -1,7 +1,7 @@
 // The statements that mean the same in every kind of diagram.
 
 import { STYLING } from './reader.js';
-import { asOneText, toPlainText } from './text.js';
+import { asOneText, toPlainText, unquoteWhole } from './text.js';
 
 // A class or a participant can be called Title or Header too, as in: Header "1" --> Page
 const NO_ARROW = String.raw`(?!(?:"[^"]*"\s*)?(?=\S*(?:--|->|\.\.))\S*\s)`;
@@ -33,7 +33,7 @@ export function commonRules(settings) {
   return [
     {
       pattern: new RegExp(String.raw`^title(?:\s*:\s*|\s+${NO_ARROW})(?<text>\S.*)$`, 'i'),
-      read: ({ text }) => { settings.title = toPlainText(text); },
+      read: ({ text }) => { settings.title = toPlainText(unquoteWhole(text)); },
     },
     {
       pattern: /^title$/i,

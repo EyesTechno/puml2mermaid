@@ -2,6 +2,7 @@
 // Sequence diagrams have other arrows and read them on their own.
 
 import { COLOURS, STEREOTYPE_TEXT } from './patterns.js';
+import { unquoteWhole } from './text.js';
 
 // Ends that are letters or digits need a space next to them, or they would be part of the name.
 const LEFT_END = String.raw`<\|\||<\||<<|<|\*|\+|\^|#|\}\||\}o|\}|\|\||\|o|\(\)|\)|\(|(?<=[\s"\])])[xo0]`;
@@ -20,11 +21,24 @@ const MIDDLE = [
 ].join('|');
 const BODY = `${DASHES}(?:${MIDDLE})?`;
 
-/** The words on a line: its stereotype, such as «include», and its label. */
-export function relationText({ stereotype, label = '' }) {
+// The counts can be in the label too: `A --> B : "1" has "many"`.
+const LABEL_WITH_COUNTS = /^(?:"(?<from>[^"]+)")?(?<words>[^"]+)(?:"(?<to>[^"]+)")?$/;
+
+/**
+ * The texts on a line: the counts at its ends, and between them its stereotype, such as «include», and its label.
+ * @returns {{ fromCount?: string, words: string, toCount?: string }}
+ */
+export function relationTexts({ fromCount, toCount, stereotype, label = '' }) {
   // `contains >` says with a little triangle in which direction to read it.
-  const words = label.replace(/^[<>]\s+|(?<!\s)\s+[<>]$/g, '');
-  return [stereotype && `«${stereotype.trim()}»`, words].filter(Boolean).join(' ');
+  const plain = label.replace(/^[<>]\s+|(?<!\s)\s+[<>]$/g, '');
+  const hasCounts = fromCount !== undefined || toCount !== undefined;
+  const { from, words, to } = (!hasCounts && plain.match(LABEL_WITH_COUNTS)?.groups) || { words: plain };
+  const kind = stereotype ? `«${stereotype.trim()}»` : '';
+  return {
+    fromCount: fromCount ?? from,
+    words: [kind, unquoteWhole(words.trim())].filter(Boolean).join(' '),
+    toCount: toCount ?? to,
+  };
 }
 
 /** A pattern for a whole line. `name` says how the things of this kind of diagram are written. */

@@ -19,6 +19,11 @@ test('a note about a line is part of its text', () => {
   assert.deepEqual(reasons('[A] -[hidden]-> [B]', 'note on link : why'), ['there is no line for this note']);
 });
 
+test('a label can be in quotes, and have the counts in it', () => {
+  const lines = mermaidLines('[A] --> [B] : "uses"', '[A] --> [B] : "1" has "many"');
+  assert.deepEqual(lines.slice(-2), ['A -->|"uses"| B', 'A -->|"1 has many"| B']);
+});
+
 test('what is not kept of a thing is reported', () => {
   assert.deepEqual(reasons('component A [[https://a.org]]'), ['the web address is not kept']);
   assert.ok(mermaidLines('component A <<(S,#ff0000) server>>').includes('A["A<br/>«server»"]'));
