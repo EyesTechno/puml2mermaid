@@ -41,6 +41,8 @@ const SHORT_DECLARATION = new RegExp(
   `^(?<first>${SHORT_FORM}|"[^"]+")(?:${AS}(?<second>${NAME}))?${ENDING}`, 'iu');
 const ALIAS_DECLARATION = new RegExp(
   String.raw`^(?<second>${PLAIN_NAME})\s+as\s+(?<first>${SHORT_FORM})${ENDING}`, 'iu');
+// The end of `component Shop [`. A line such as `see [1]` or `[[https://example.com help]]` is part of the text.
+const LONG_LABEL_END = /^[^[\]]*\]$/;
 const NAMELESS_CONTAINER = new RegExp(String.raw`^(?<kind>${KIND})${ENDING}`, 'iu');
 
 class FlowDiagram {
@@ -87,7 +89,7 @@ class FlowDiagram {
 
   readLongLabel(start, line) {
     if (line.text.endsWith(']')) return toMermaidText(start);
-    const lines = this.reader.takeThrough(/\]$/);
+    const lines = this.reader.takeThrough(LONG_LABEL_END);
     const text = asOneText([{ text: start }, ...lines]);
     return toMermaidText(text.replace(/\]$/, ''));
   }
