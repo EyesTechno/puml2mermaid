@@ -172,6 +172,14 @@ test('a brace in its own line', () => {
   assert.ok(mermaidLines('class A', '{', '+run()', '}').includes('+run()'));
 });
 
+test('a brace in its own line of a note is text', () => {
+  const note = ['note right of A', '{', '"id": 1', '}', 'end note'];
+  const { mermaid, losses } = convertBody('class A', ...note, 'class B', '{', '+run()', '}');
+  assert.deepEqual(losses, []);
+  assert.ok(mermaid.includes('note for A "#123;<br/>#quot;id#quot;#58; 1<br/>#125;"'));
+  assert.ok(mermaid.includes('+run()'));
+});
+
 test('names in other alphabets keep their text', () => {
   assert.ok(mermaidLines('class 顧客').some((line) => line.endsWith('["顧客"]')));
 });
