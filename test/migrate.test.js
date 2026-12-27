@@ -121,3 +121,24 @@ test('one file alone can only include what is in its folder', (t) => {
   assert.match(stdout, /actor A/);
   assert.match(stderr, /out of the folder/);
 });
+
+test('a file that is not there does not stop the others', (t) => {
+  const files = { 'a.puml': '@startuml\nclass A\n@enduml', 'b.puml': '@startuml\nclass B\n@enduml' };
+  const { status, stdout, stderr } = runWith(t, files, 'a.puml', 'no.puml', 'b.puml');
+  assert.equal(status, 2);
+  assert.match(stdout, /class A[^]*class B/);
+  assert.match(stderr, /^no\.puml: .*no such file/);
+});
+
+// The administrator can read everything, and Windows has other permissions.
+const canClose = process.platform !== 'win32' && process.getuid() !== 0;
+
+test('a folder that cannot be read does not stop the others', { skip: !canClose }, (t) => {
+  const { folder, run, read } = runWith(t, { 'docs/a.md': GOOD, 'docs/closed/b.md': GOOD });
+  chmodSync(join(folder, 'docs/closed'), 0);
+  const { status, stderr } = run('--write', 'docs');
+  chmodSync(join(folder, 'docs/closed'), 0o755);
+  assert.equal(status, 2);
+  assert.match(stderr, /not converted docs.closed: .*permission denied/);
+  assert.match(read('docs/a.md'), /classDiagram/);
+});
