@@ -1,6 +1,6 @@
 // The attributes and methods of a class.
 
-import { toMermaidText } from './text.js';
+import { toUnderscoredText } from './text.js';
 
 const SEPARATOR = /^(?:--|==|__|\.\.)(?:\s*(?:(?<title>\S.*?)(?<!\s)\s*)?(?:--|==|__|\.\.))?$/;
 const METHOD = /^(?<start>[^(]+)\((?<parameters>.*)\)\s*:?\s*(?<result>[^)]*)$/;
@@ -33,7 +33,7 @@ function fieldText(content) {
 
 // A line break would start another member, and a final * or $ has a meaning of its own.
 function memberText(text) {
-  return toMermaidText(text)
+  return toUnderscoredText(text)
     .replaceAll('<br/>', ' ')
     .replace(/#58;(?!\/\/)/g, ':')
     .replace(/\*$/, '#42;')

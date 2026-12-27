@@ -22,6 +22,19 @@ test('text markup is removed and special characters are escaped', () => {
   assert.ok(mermaidLines('A -> B : **big** <color:red>#1</color>\\nend').includes('A->>B: big #35;1<br/>end'));
 });
 
+test('two underscores are text in classes and on lines, and underline the text in other places, as in PlantUML', () => {
+  const mermaid = mermaidLines('class "__main__" as A {', '+ __init__(self)', '}', 'note right of A : __now__',
+    'A --> B : __call__', 'object "__cart__" as C');
+  assert.ok(mermaid.includes('class A["#95;#95;main#95;#95;"] {'));
+  assert.ok(mermaid.includes('+#95;#95;init#95;#95;(self)'));
+  assert.ok(mermaid.includes('A --> B : #95;#95;call#95;#95;'));
+  assert.ok(mermaid.includes('note for A "now"'));
+  assert.ok(mermaid.includes('class C["cart"]'));
+  assert.ok(mermaidLines('[*] --> A : __call__').includes('[*] --> A : #95;#95;call#95;#95;'));
+  assert.ok(mermaidLines('[A] --> [B] : __call__').includes('A -->|"#95;#95;call#95;#95;"| B'));
+  assert.ok(mermaidLines('A -> B : __now__').includes('A->>B: now'));
+});
+
 test('Mermaid would read these as Markdown or as a code, so they are escaped', () => {
   const texts = ['1. pay', '- item', '*a* b', '_a_ b', 'a@b.org', '&amp;', 'www.a.org'];
   const lines = mermaidLines(...texts.map((text) => `A -> B : ${text}`));

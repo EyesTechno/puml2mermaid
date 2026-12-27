@@ -69,6 +69,14 @@ export function toMermaidText(text) {
   return label.includes('<br/>') ? avoidMarkdown(label) : label;
 }
 
+/**
+ * The same for the names and members of classes and for the text on a line. There PlantUML does not underline what is
+ * between `__`, so `__init__` keeps them.
+ */
+export function toUnderscoredText(text) {
+  return toMermaidText(text.replace(/(?<!~)__/g, '~__'));
+}
+
 function avoidMarkdown(label) {
   return label.replace(MARKDOWN, (mark) => HARMLESS[mark]).replace(LIST_OR_HEADING, '#65279;');
 }
