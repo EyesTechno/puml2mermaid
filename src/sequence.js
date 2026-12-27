@@ -51,6 +51,8 @@ class SequenceDiagram {
     this.body = [];
     this.blocks = [];
     this.active = [];
+    // The messages that made someone active. A `return` answers the last one.
+    this.calls = [];
     this.lastMessage = null;
     this.activatesAlone = false;
   }
@@ -146,27 +148,34 @@ class SequenceDiagram {
 
   applyMarks(marks, from, to, line) {
     for (const mark of marks.match(/\+\+|--|\*\*|!!/g) ?? []) {
-      if (mark === '++') this.activate(to, from);
+      if (mark === '++') this.activate(to);
       if (mark === '--') this.deactivate(from, line);
       if (mark === '!!') this.destroy(to, line);
     }
-    if (this.activatesAlone && !marks.includes('++')) this.activate(to, from);
+    if (this.activatesAlone && !marks.includes('++')) this.activate(to);
   }
 
   destroy(participant, line) {
     this.lives.end(participant, line);
-    while (this.active.some((entry) => entry.participant === participant)) this.deactivate(participant, line);
+    while (this.active.includes(participant)) this.stop(participant, line);
   }
 
-  activate(participant, caller) {
+  activate(participant) {
     this.lives.use(participant);
-    this.active.push({ participant, caller });
+    this.active.push(participant);
+    if (this.lastMessage) this.calls.push(this.lastMessage);
     this.write(`activate ${participant.id}`, { activates: participant });
   }
 
-  // Mermaid refuses to deactivate what is not active; PlantUML does not mind.
+  /** As in PlantUML, the last call is over then, also if it was for another participant. */
   deactivate(participant, line) {
-    const index = this.active.findLastIndex((entry) => entry.participant === participant);
+    this.calls.pop();
+    this.stop(participant, line);
+  }
+
+  // Mermaid refuses to deactivate what is not active; PlantUML does not mind.
+  stop(participant, line) {
+    const index = this.active.lastIndexOf(participant);
     if (index === -1) {
       if (this.lives.ended.has(participant)) return;
       this.reader.lose(line, 'it was not active');
@@ -177,16 +186,15 @@ class SequenceDiagram {
   }
 
   returnToCaller(text, line) {
-    const last = this.active.at(-1);
-    const wasCalled = Boolean(last?.caller);
-    if (!wasCalled && !this.lastMessage) {
+    const call = this.calls.pop();
+    const answered = call ?? this.lastMessage;
+    if (!answered) {
       this.reader.lose(line, 'there is no message to return from');
       return;
     }
-    const from = wasCalled ? last.participant : this.lastMessage.to;
-    const to = wasCalled ? last.caller : this.lastMessage.from;
-    this.writeMessage(from, '-->>', to, toMermaidText(text));
-    if (wasCalled) this.deactivate(from, line);
+    const { from: caller, to: called } = answered;
+    this.writeMessage(called, '-->>', caller, toMermaidText(text));
+    if (call && this.active.includes(called)) this.stop(called, line);
   }
 
   openBlock(kind, written) {
@@ -411,14 +419,14 @@ function activationRules(diagram) {
       pattern: new RegExp(String.raw`^activate\s+${target}(?<colours>(?:\s*${COLOUR}(?:\s+${COLOUR})*)?)$`, 'iu'),
       read: ({ name, colours }, line, reader) => {
         if (colours) reader.lose(line, STYLING);
-        diagram.activate(diagram.participant(name), diagram.lastMessage?.from);
+        diagram.activate(diagram.participant(name));
       },
     },
     {
       pattern: new RegExp(String.raw`^deactivate\s+${target}$`, 'iu'),
       read: ({ name }, line) => diagram.deactivate(diagram.participant(name), line),
     },
-    { pattern: /^deactivate$/i, read: (_, line) => diagram.deactivate(diagram.active.at(-1)?.participant, line) },
+    { pattern: /^deactivate$/i, read: (_, line) => diagram.deactivate(diagram.active.at(-1), line) },
     {
       pattern: new RegExp(String.raw`^destroy\s+${target}$`, 'iu'),
       read: ({ name }, line) => diagram.destroy(diagram.participant(name), line),
