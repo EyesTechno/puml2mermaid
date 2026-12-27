@@ -129,7 +129,7 @@ From JavaScript, `convert(text)` gives `{ kind, mermaid, losses }` for each diag
 
 ## If a diagram comes out wrong
 
-Please [open an issue](https://github.com/EyesTechno/puml2mermaid/issues) with the PlantUML text. Each statement is a rule, a pattern and what to do with it, in the file of its kind of diagram: [sequence](src/sequence.js), [class](src/class.js), [state](src/state.js), [component](src/flow.js), [activity](src/activity.js), [old activity](src/old-activity.js) or [mind map and work breakdown](src/tree.js). A new statement needs its rule and a test.
+Please [open an issue](https://github.com/EyesTechno/puml2mermaid/issues) with the PlantUML text. If you want to correct it yourself, [CONTRIBUTING.md](CONTRIBUTING.md) says where each thing is and how to add a statement.
 
 ## License
 
