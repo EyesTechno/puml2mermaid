@@ -106,7 +106,7 @@ Written with 140 files, and then tried once with 160 others. 120 of them had 351
 
 ## Symbols
 
-`measure/symbols.js` draws 61 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change, with 14 places more and with each text also as the first and the second line of two.
+`measure/symbols.js` draws 63 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change, with 14 places more and with each text also as the first and the second line of two.
 
 ## How often each kind appears
 

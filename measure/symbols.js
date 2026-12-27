@@ -14,7 +14,7 @@ const TEXTS = [
   '<b', 'x < y > z', 'List<String>', 'List<S>', '{a}', '[a]', '(a)', '((a))', 'a "b" c', "it's", // brackets and quotes
   'a: b', 'a: b: c', 'a :b', ':a', 'a:', '::x', ':::x', 'a; b', 'a, b', 'a | b', 'a / b', 'a \\\\ b', 'a ^ b',
   'a --> b', 'a -- b', 'a -> b', '50% off', '%% no', '@a', '!a', 'end', 'graph', 'class', 'null', // Mermaid syntax
-  'a@b.org', 'https://a.org/b?c=1&d=2', 'status="active"&&name={x}', 'ñ é 日本 ✓ 🎉',
+  'a@b.org', 'https://a.org/b?c=1&d=2', 'www.a.org', 'https://www.a.org/', 'status="active"&&name={x}', 'ñ é 日本 ✓ 🎉',
 ];
 
 // Each place is a diagram with a hole for the text.
