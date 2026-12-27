@@ -38,8 +38,9 @@ const PLACES = {
     '(*) --> A b…<', '(*) --> A b…=> c', '(*) --> A b in …!', '(*) --> A b <<…', '(*) --> A\nif "a" …"b',
   ],
   'a tree': [
-    '@startmindmap\n…', '@startmindmap\n* …', '@startmindmap\n**[#…', '@startmindmap\n* a\n**:…', '@startmindmap\n* a <<…!',
-    '@startwbs\n* "…" as', '@startwbs\n* a\na …> b', '@startwbs\n* a\n**(…', '@startwbs\n* a\n**<…',
+    '@startmindmap\n…', '@startmindmap\n* …', '@startmindmap\n**[#…', '@startmindmap\n* a\n**:…',
+    '@startmindmap\n* a <<…!', '@startwbs\n* "…" as', '@startwbs\n* a\na …> b', '@startwbs\n* a\n**(…',
+    '@startwbs\n* a\n**<…',
   ],
   'the preprocessor': [
     '!define A…', '!define A(…', '!$a = …', '!$a = "…', '!if (…', '!include a…', '!function $a(…', '%upper(…',

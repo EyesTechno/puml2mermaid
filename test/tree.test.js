@@ -57,7 +57,8 @@ test('a mind map with symbols that Mermaid 11 would write wrong is a flowchart',
 });
 
 test('the signs of a mark can be mixed', () => {
-  assert.deepEqual(linesOf(mindMap('+ Shop', '+- Orders', '-++ Pay')).slice(1), ['n1("Shop")', 'n2("Orders")', 'n3("Pay")']);
+  const boxes = linesOf(mindMap('+ Shop', '+- Orders', '-++ Pay')).slice(1);
+  assert.deepEqual(boxes, ['n1("Shop")', 'n2("Orders")', 'n3("Pay")']);
   assert.deepEqual(linesOf(breakdown('+ Shop', '++ Orders', '++- Pay')).slice(-2), ['n1 --- n2', 'n2 --- n3']);
 });
 

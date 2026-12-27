@@ -96,7 +96,8 @@ test('a reserved word cannot be an id', () => {
 });
 
 test('a picture in a text is reported, also in a line with colours', () => {
-  const { mermaid, losses } = convertBody('component "Shop <img:shop.png{scale=0.5}>" as A #red;text.bold', '[B] --> A');
+  const component = 'component "Shop <img:shop.png{scale=0.5}>" as A #red;text.bold';
+  const { mermaid, losses } = convertBody(component, '[B] --> A');
   assert.ok(mermaid.includes('"Shop"'), mermaid);
   assert.deepEqual(losses.map(({ line, reason }) => [line, reason]), [[2, 'styling'], [2, 'the picture is not kept']]);
 });
