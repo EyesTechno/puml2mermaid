@@ -116,7 +116,7 @@ Those are the results of the first attempt. [How it was measured](docs/accuracy.
 | `--accept-losses` | With `--write`, also replaces the blocks that lose something important |
 | `--help` | Shows the help |
 
-It reads the files that you name, or the standard input. The exit code is 0 if everything was converted, 1 if a diagram was not, and 2 if a file could not be read or written.
+It reads the files that you name, or the standard input, in UTF-8. The exit code is 0 if everything was converted, 1 if a diagram was not, and 2 if a file could not be read or written.
 
 A diagram can be without `@startuml`. But then the text needs lines that only PlantUML has, such as `A -> B`, because data, code or a letter also have lines such as `name: Ada`. If it is refused by mistake, write `@startuml` before it.
 

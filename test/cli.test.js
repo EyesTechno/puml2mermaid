@@ -29,3 +29,12 @@ test('a diagram that cannot be converted gives exit code 1', () => {
 test('a file that does not exist gives exit code 2', () => {
   assert.equal(run('', 'no-such-file.puml').status, 2);
 });
+
+test('text that is not in UTF-8 is an error, because its letters would be damaged', () => {
+  for (const encoding of ['latin1', 'utf16le']) {
+    const { status, stdout, stderr } = run(Buffer.from('@startuml\nA -> B : señal\n@enduml', encoding));
+    assert.equal(status, 2);
+    assert.equal(stdout, '');
+    assert.match(stderr, /^input: it is not in UTF-8/);
+  }
+});
