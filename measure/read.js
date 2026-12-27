@@ -2,8 +2,10 @@
 
 import { activityLinks, throughEmpty } from './activity-links.js';
 import { isOldActivity, oldActivityLinks } from './old-activity-links.js';
+import { treeLinks } from './tree-links.js';
 
 const OLD_ACTIVITY = 'old activity';
+const TREES = ['mindmap', 'wbs'];
 
 /** How to read the drawings of this kind, which for activity diagrams depends on their syntax. */
 export function readingKind(kind, svg) {
@@ -19,6 +21,7 @@ export async function readPlantUml(page, svg, kind) {
     const circles = Object.keys(things).filter((id) => things[id] === '*');
     return { words, links: oldActivityLinks(shapes, joined, circles) };
   }
+  if (TREES.includes(kind)) return { words, links: treeLinks(shapes) };
   const links = joined.map(({ from, to }) => ({ from: things[from] ?? '', to: things[to] ?? '' }));
   return { words, links: links.filter(({ from, to }) => !isNote(from) && !isNote(to)) };
 }
@@ -36,6 +39,9 @@ function readSvg(svg) {
     if (element.tagName === 'line') {
       return [1, 2].map((end) => ({ x: number(element, `x${end}`), y: number(element, `y${end}`) }));
     }
+    if (element.tagName === 'path') {
+      return [0, element.getTotalLength()].map((length) => element.getPointAtLength(length)).map(({ x, y }) => ({ x, y }));
+    }
     const pairs = (element.getAttribute('points') ?? '').trim().split(/\s+/).filter(Boolean);
     return pairs.map((pair) => pair.split(',').map(Number)).map(([x, y]) => ({ x, y }));
   };
@@ -45,12 +51,11 @@ function readSvg(svg) {
     const path = element.querySelector('path');
     const head = element.querySelector('polygon');
     if (!path) return {};
-    const [start, end] = [0, path.getTotalLength()].map((length) => path.getPointAtLength(length));
-    const ends = { start: { x: start.x, y: start.y }, end: { x: end.x, y: end.y } };
-    if (!head) return ends;
+    const [start, end] = readPoints(path);
+    if (!head) return { start, end };
     const [point] = readPoints(head);
     const isBackwards = Math.hypot(start.x - point.x, start.y - point.y) < Math.hypot(end.x - point.x, end.y - point.y);
-    return { ...ends, [isBackwards ? 'start' : 'end']: point, isBackwards };
+    return { start, end, [isBackwards ? 'start' : 'end']: point, isBackwards };
   };
   const elements = [...document.querySelectorAll('rect,circle,ellipse,polygon,path,line,text')];
   const shapes = elements.map((element) => {
@@ -123,6 +128,14 @@ async function readDatabase([text, kind]) {
     return {
       things: nodes.map(({ id, label }) => ({ id, label: [label].flat().join(' ') })),
       joined: edges.filter((edge) => !isNote(edge)).map(({ start, end }) => ({ from: start, to: end })),
+    };
+  }
+  if (db.getMindmap) {
+    const nodesUnder = (node) => [node, ...node.children.flatMap(nodesUnder)];
+    const nodes = nodesUnder(db.getMindmap());
+    return {
+      things: nodes.map(({ id, descr }) => ({ id, label: descr })),
+      joined: nodes.flatMap(({ id, children }) => children.map((child) => ({ from: id, to: child.id }))),
     };
   }
   return {

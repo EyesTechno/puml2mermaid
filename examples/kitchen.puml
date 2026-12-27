@@ -1,0 +1,12 @@
+@startwbs
+title Build a kitchen
+* Kitchen
+** Plan
+***(m) Measure the room
+***(o) Order the furniture
+**[#LightGreen] Build
+*** Connect the water
+***(f) Put the furniture in place
+m -> o
+o -> f
+@endwbs

@@ -57,6 +57,8 @@ export const PLACES = {
   'old activity step': (text) => `(*) --> "${text}"`,
   'old activity question': (text) => `(*) --> A\nif "${text}" then\n--> B\nendif`,
   'old activity arrow': (text) => `(*) -->[${text}] A`,
+  'mind map': (text) => `@startmindmap\n* ${text}\n** ${text}\n@endmindmap`,
+  'breakdown': (text) => `@startwbs\n* ${text}\n@endwbs`,
 };
 
 // In these places PlantUML itself gives another meaning to the symbols.

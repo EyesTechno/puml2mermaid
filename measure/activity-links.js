@@ -57,7 +57,7 @@ function isHead({ tag, points }) {
   return Math.abs(short - 8) < 0.1 && Math.abs(long - 10) < 0.1;
 }
 
-function joinLines(lines) {
+export function joinLines(lines) {
   const left = new Set(lines);
   const paths = [];
   for (const line of lines) {
