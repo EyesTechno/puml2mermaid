@@ -57,6 +57,13 @@ test('return goes back to who called', () => {
   assert.ok(mermaidLines('A -> B ++ : ask', 'return answer').includes('B-->>A: answer'));
 });
 
+test('return can have a colon, and does not make it a state diagram', () => {
+  const { kind, mermaid, losses } = convertBody('A -> B : ask', 'return: yes');
+  assert.equal(kind, 'sequence');
+  assert.ok(mermaid.endsWith('B-->>A: #58; yes'));
+  assert.deepEqual(losses, []);
+});
+
 test('return answers the message of the last activation, whoever was made active', () => {
   const lines = mermaidLines('A -> B : ask', 'activate A', 'activate B', 'return one', 'return two');
   assert.deepEqual(lines.slice(-3), ['B-->>A: one', 'deactivate B', 'B-->>A: two']);

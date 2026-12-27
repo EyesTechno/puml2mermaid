@@ -433,7 +433,8 @@ function activationRules(diagram) {
       pattern: new RegExp(String.raw`^destroy\s+${target}$`, 'iu'),
       read: ({ name }, line) => diagram.destroy(diagram.participant(name), line),
     },
-    { pattern: /^return(?:\s+(?<text>.*))?$/i, read: ({ text }, line) => diagram.returnToCaller(text ?? '', line) },
+    // `return: paid` is also valid, and PlantUML draws its colon.
+    { pattern: /^return(?:\s+|(?=:)|$)(?<text>.*)$/i, read: ({ text }, line) => diagram.returnToCaller(text, line) },
     { pattern: /^autoactivate\s+(?<value>on|off)$/i,
       read: ({ value }) => { diagram.activatesAlone = value.toLowerCase() === 'on'; } },
   ];
