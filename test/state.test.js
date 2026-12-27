@@ -71,6 +71,17 @@ test('an arrow of a state that is written inside it goes after it', () => {
   assert.deepEqual(lines.slice(-2), ['}', 'A --> C']);
 });
 
+test('a state can be called as a command', () => {
+  const lines = ['[*] --> note', 'note --> hide', 'hide-->scale : a', 'scale --> show', 'hide : one', 'note : two'];
+  assert.deepEqual(reasons(...lines), []);
+  assert.deepEqual(mermaidLines(...lines).filter((line) => !line.startsWith('state')), [
+    'n_note : two', '[*] --> n_note', 'n_note --> hide', 'hide --> n_scale : a', 'n_scale --> show', 'hide : one',
+  ]);
+  assert.deepEqual(reasons('[*] --> A', 'hide empty description', 'scale 1.5', 'hide x'), [
+    'styling', 'styling', 'styling',
+  ]);
+});
+
 test('history is reported', () => {
   assert.match(reasons('[*] --> A', 'A --> [H]')[0], /no history/);
 });
