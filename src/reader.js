@@ -12,6 +12,7 @@ export class Reader {
     this.lines = lines;
     this.position = 0;
     this.losses = losses;
+    this.understood = [];
     this.missingEnds = new Set();
   }
 
@@ -56,7 +57,8 @@ export class Reader {
 
   apply(rules) {
     for (let line = this.next(); line; line = this.next()) {
-      if (!this.applyOne(rules, line)) this.lose(line, NOT_UNDERSTOOD);
+      if (this.applyOne(rules, line)) this.understood.push(line);
+      else this.lose(line, NOT_UNDERSTOOD);
     }
   }
 
