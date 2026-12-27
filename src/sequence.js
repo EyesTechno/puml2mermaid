@@ -152,7 +152,7 @@ class SequenceDiagram {
 
   loseHeads({ start, end }, line) {
     if (/o/.test(start + end)) this.reader.lose(line, 'Mermaid has no circle at the end of a message');
-    if (/[\\/]/.test(start + end)) this.reader.lose(line, 'Mermaid 11 has no arrows with half a head');
+    if (/[\\/]/.test(start + end)) this.reader.lose(line, 'Mermaid 11.4 has no arrows with half a head');
     if (/x/.test(start)) this.reader.lose(line, 'Mermaid has no cross at the start of a message');
   }
 

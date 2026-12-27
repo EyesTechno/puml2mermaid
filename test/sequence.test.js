@@ -177,7 +177,7 @@ test('the colours that Mermaid cannot keep are reported', () => {
 
 test('the ends of a message that Mermaid does not have are reported', () => {
   const circle = 'Mermaid has no circle at the end of a message';
-  const half = 'Mermaid 11 has no arrows with half a head';
+  const half = 'Mermaid 11.4 has no arrows with half a head';
   const cross = 'Mermaid has no cross at the start of a message';
   assert.deepEqual(reasons('A ->o B', 'A o-> B'), [circle, circle]);
   assert.deepEqual(reasons('A -\\ B', 'A //-- B'), [half, half]);
