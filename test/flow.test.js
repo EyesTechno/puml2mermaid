@@ -33,6 +33,21 @@ test('a direction next to a name is of the line', () => {
   ]);
 });
 
+test('the space before "as" can be left out', () => {
+  const { mermaid, losses } = convertBody(
+    'node "Web shop"as shop {', 'component [Orders]as orders', '}', '[Pay]as pay', ':Buyer:as buyer',
+  );
+  assert.deepEqual(losses, []);
+  assert.equal(mermaid, [
+    'flowchart TB',
+    '  subgraph shop["Web shop"]',
+    '    orders["Orders"]',
+    '  end',
+    '  pay["Pay"]',
+    '  buyer(("Buyer"))',
+  ].join('\n'));
+});
+
 test('what is not kept of a thing is reported', () => {
   assert.deepEqual(reasons('component A [[https://a.org]]'), ['the web address is not kept']);
   assert.ok(mermaidLines('component A <<(S,#ff0000) server>>').includes('A["A<br/>«server»"]'));
