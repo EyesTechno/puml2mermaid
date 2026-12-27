@@ -18,7 +18,7 @@ const COLOUR = String.raw`#[\w#\\/|-]+`;
 const MESSAGE = new RegExp(
   String.raw`^(?:&\s*)?(?:\{\w+\}\s*)?(?:(?<from>${NAME}|\[|\?)\s*)?`
   + String.raw`(?<left>${LEFT_HEAD})(?<line>${LINE})(?<right>${RIGHT_HEAD})`
-  + String.raw`(?:\s*(?<to>${NAME}|\]|\?))?(?:\s+as\s+(?<alias>${NAME}))?`
+  + String.raw`(?:\s*(?<to>${NAME}|\]|\?)(?:(?<![\]?])\s+as\s+(?<alias>${NAME}))?)?`
   + String.raw`(?<marks>(?:\s*(?:${MARK})){0,2})(?:\s*(?<colour>${COLOUR}))?\s*(?::\s*(?<text>.*))?$`,
   'u',
 );
@@ -33,6 +33,7 @@ const PARTICIPANT = new RegExp(
 
 // The name of the participant for arrows such as `[-> A`. No real name can have a line break.
 const OUTSIDE = 'outside\n';
+const isParticipant = (end) => end !== undefined && !/^[[\]?]$/.test(end);
 const SEPARATOR_LINE = /^(?:--+|==+|\.\.+|__+)$/;
 const GREY = 'rgba(128, 128, 128, 0.1)';
 
@@ -111,7 +112,7 @@ class SequenceDiagram {
   }
 
   end(name, side) {
-    if (name !== undefined && !/^[[\]?]$/.test(name)) return this.participant(name);
+    if (isParticipant(name)) return this.participant(name);
     if (!this.participants.has(OUTSIDE)) {
       const outside = this.participant(OUTSIDE);
       outside.label = 'outside';
@@ -121,6 +122,10 @@ class SequenceDiagram {
   }
 
   message(groups, line) {
+    if (!isParticipant(groups.from) && !isParticipant(groups.to)) {
+      this.reader.lose(line, 'it has no participant at its ends, so it is not drawn');
+      return;
+    }
     const isReversed = /[<\\/]/.test(groups.left) && !/[>\\/]/.test(groups.right);
     const left = this.end(groups.from, 'left');
     const right = groups.alias
