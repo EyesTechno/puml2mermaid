@@ -23,16 +23,17 @@ test('text markup is removed and special characters are escaped', () => {
 });
 
 test('Mermaid would read these as Markdown or as a code, so they are escaped', () => {
-  const texts = ['1. pay', '- item', '*a* b', '_a_ b', 'a@b.org', '&amp;'];
+  const texts = ['1. pay', '- item', '*a* b', '_a_ b', 'a@b.org', '&amp;', 'www.a.org'];
   const lines = mermaidLines(...texts.map((text) => `A -> B : ${text}`));
   assert.deepEqual(lines.slice(3), [
     'A->>B: 1#46; pay', 'A->>B: #45; item', 'A->>B: #42;a#42; b', 'A->>B: #95;a#95; b', 'A->>B: a#64;b.org',
-    'A->>B: #38;amp#59;',
+    'A->>B: #38;amp#59;', 'A->>B: www#46;a.org',
   ]);
 });
 
 test('a label of several lines has a space without width next to what Mermaid 11 would read as Markdown', () => {
   assert.ok(mermaidLines('A -> B : ask\\na@b.org').includes('A->>B: ask<br/>a#65279;#64;b.org'));
+  assert.ok(mermaidLines('A -> B : ask\\nwww.b.org').includes('A->>B: ask<br/>www#65279;#46;b.org'));
   assert.ok(mermaidLines('A -> B : - ask\\n- pay').includes('A->>B: #65279;#45; ask<br/>#45; pay'));
 });
 
