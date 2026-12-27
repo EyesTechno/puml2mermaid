@@ -159,6 +159,11 @@ test('the colours that Mermaid cannot keep are reported', () => {
   }
 });
 
+test('the circle at the end of a message is reported', () => {
+  assert.deepEqual(reasons('A ->o B', 'A o-> B'), ['styling', 'styling']);
+  assert.deepEqual(reasons('A ->x B'), []);
+});
+
 test('the stereotype of a participant is part of its label', () => {
   assert.ok(mermaidLines('participant A <<server>>', 'A -> B').includes('participant A as «server»<br/>A'));
 });

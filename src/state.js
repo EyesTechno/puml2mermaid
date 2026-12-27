@@ -1,6 +1,6 @@
 // State diagrams.
 
-import { describeBody, hasColour, relationPattern } from './arrow.js';
+import { describeBody, hasStyle, relationPattern } from './arrow.js';
 import { boxStyle } from './colours.js';
 import { commonRules, heading } from './common.js';
 import { Names } from './names.js';
@@ -111,8 +111,9 @@ class StateDiagram {
     const start = this.end(isReversed ? to : from, line);
     const end = this.end(isReversed ? from : to, line);
     this.lastArrow = null;
-    if (describeBody(body).isHidden) return;
-    if (hasColour(groups)) this.reader.lose(line, STYLING);
+    const { isDotted, isHidden } = describeBody(body);
+    if (isHidden) return;
+    if (isDotted || hasStyle(groups)) this.reader.lose(line, STYLING);
     const text = label ? toUnderscoredText(label) : '';
     const arrow = text ? `${start} --> ${end} : ${text}` : `${start} --> ${end}`;
     // Mermaid 11 fails if a state has an arrow of its own inside, so it goes after the state.

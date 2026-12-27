@@ -51,9 +51,9 @@ export function relationPattern(name) {
   return new RegExp(`^${from}${arrow}${to}${ending}$`, 'u');
 }
 
-/** If the line has a colour, which only flowcharts can keep. */
-export function hasColour({ body, colours, lastColours }) {
-  return body.includes('#') || Boolean(colours || lastColours);
+/** If the line has a colour or a width, which only flowcharts can keep. Only there `==>` is thicker than `-->`. */
+export function hasStyle({ body, colours, lastColours }) {
+  return /#|bold|thickness/.test(body) || Boolean(colours || lastColours);
 }
 
 export function describeBody(body) {
