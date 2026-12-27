@@ -7,8 +7,13 @@ export const NO_TEXT = '#32;';
 
 const LINE_BREAK = '\u0000';
 
-// Markup that only changes how a text looks: <b>, </color>, <size:12>, <&icon>, <$sprite>, <img:file.png>
-const STYLE_TAG = /<\/?(?:b|i|u|s|w|color|size|font|back|sub|sup|plain|code|img)\b[^<>]*>|<[&$][^<>]*>/gi;
+// Markup that only changes how a text looks. Types such as Map<S, B>, Set<Color> and Box<S extends Shop> are not.
+const STYLE_TAG = new RegExp([
+  String.raw`</?(?:b|i|u|s|w|sub|sup|plain|code)(?::[^<>]*)?>`, // <b>, </b> and <u:red>
+  String.raw`<(?:color|back)[\s:]+[^\s<>]+>|<size[\s:]+\d+>|<(?:font|img)[\s:][^<>]*>`, // <color:red> and <size:12>
+  '</(?:color|back|size|font|img)>',
+  '<[&$][^<>]*>', // <&icon> and <$sprite>
+].join('|'), 'gi');
 // At the end of a line it opens nothing, so it is text, as in: List<S>
 const LAST_TAG = /<(?:[biusw]|back|sub|sup|plain|code)>(?=\s*(?:\u0000|$))/gi;
 // <<include>> is written «include» in any text

@@ -12,6 +12,17 @@ test('classes keep their colours, and their lines do not', () => {
   assert.deepEqual(reasons('package p #red {', 'class A', '}'), ['styling']);
 });
 
+test('the types in a name or in a member are not markup', () => {
+  const lines = mermaidLines(
+    'class Shelf <S extends Shop> {', 'Map<S, B> all', 'Set<Color> colours', '}',
+    'class "Plan<S, P extends Set<S>>" as P', 'P --> Shelf : a List<Size> of <b>all</b>',
+  );
+  assert.deepEqual(lines.slice(-6), [
+    'class Shelf["Shelf#lt;S extends Shop#gt;"] {', 'Map#lt;S, B#gt; all', 'Set#lt;Color#gt; colours', '}',
+    'class P["Plan#lt;S, P extends Set#lt;S#gt;#gt;"]', 'P --> Shelf : a List#lt;Size#gt; of all',
+  ]);
+});
+
 test('a thick line is reported, and a dashed one is kept', () => {
   assert.deepEqual(reasons('class A', 'A -[bold]-> B', 'A -[thickness=4]-> B'), ['styling', 'styling']);
   assert.deepEqual(reasons('class A', 'A ==> B', 'A ..> B', 'A -[dashed]-> B'), []);

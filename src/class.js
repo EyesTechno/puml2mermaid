@@ -14,6 +14,7 @@ import { NO_TEXT, stackTexts, toMermaidText, toUnderscoredText, unquote, without
 const PLAIN_NAME = String.raw`\.?[\p{L}\p{N}_$@\\?](?:[\p{L}\p{N}_.$@\\/?]|::)*${NO_MORE_DOTS}${HYPHENS}`;
 const GENERIC = String.raw`<[^-<>]+(?:<[^<>]*>[^<>]*)*>`;
 const NAME = String.raw`"[^"]+"|${PLAIN_NAME}(?:${GENERIC})?`;
+const NAME_WITH_PARAMETERS = new RegExp(`^(?<name>[^<]+)(?<generic>${GENERIC})$`);
 const RELATION = relationPattern(NAME);
 // A dot can be a line too, as in `A.B`, but `shop.Order : total` is a member of a class.
 const FULL_NAME = String.raw`[\p{L}\p{N}_$@]+(?:\.[\p{L}\p{N}_$@]+)+`;
@@ -96,8 +97,8 @@ class ClassDiagram {
     const fullName = [...fullPath, name].join('.');
     const created = {
       id: this.names.idFor(fullName),
-      label: toUnderscoredText(name + generic),
-      parameters: toMermaidText(generic),
+      label: labelText(name + generic),
+      parameters: parametersText(generic),
       path: fullPath,
       stereotypes: [],
       members: [],
@@ -126,8 +127,8 @@ class ClassDiagram {
     // The name of an object is underlined in UML, as in `object "__cart : Cart__" as C`.
     const isObject = /^(?:object|map)$/i.test(keyword);
     if (isObject && label.startsWith('"')) declared.label = toMermaidText(unquote(label));
-    else if (second !== undefined) declared.label = toUnderscoredText(unquote(label));
-    if (generic) this.setParameters(declared, toMermaidText(generic));
+    else if (second !== undefined) declared.label = labelText(unquote(label));
+    if (generic) this.setParameters(declared, parametersText(generic));
     this.lastClass = declared;
     this.decorate(declared, groups, line);
     this.addStereotypes(declared, KEYWORDS[keyword.toLowerCase().replace(/\s+/, ' ')], stereotypes);
@@ -333,6 +334,17 @@ function classLines({ id, label, stereotypes, members }, indent) {
   const content = [...annotation, ...members];
   if (content.length === 0) return [start];
   return [`${start} {`, ...content.map((text) => `${indent}  ${text}`), `${indent}}`];
+}
+
+/** The name of a class and its parameters, as in `Shop` and `Box<T>`. */
+function labelText(written) {
+  const { name, generic } = written.match(NAME_WITH_PARAMETERS)?.groups ?? { name: written, generic: '' };
+  return toUnderscoredText(name) + parametersText(generic);
+}
+
+/** `<T extends Set<S>>`. Its inside is a text of its own, because at the end of a text `<S>` is not markup. */
+function parametersText(generic) {
+  return generic ? `${toMermaidText('<')}${toMermaidText(generic.slice(1, -1))}${toMermaidText('>')}` : '';
 }
 
 function relationLine({ from, fromCount, arrow, toCount, to, label, note }) {
