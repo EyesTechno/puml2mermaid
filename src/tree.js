@@ -61,6 +61,7 @@ class Tree {
     above.node.children.push(node);
     const open = this.sides[side];
     this.sides[side] = [...open.slice(0, open.indexOf(above) + 1), { node, level }];
+    this.reader.checkDepth(this.sides[side]);
   }
 
   addArrow({ from, body, to, colour }, line) {

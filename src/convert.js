@@ -6,7 +6,7 @@ import { readFlow } from './flow.js';
 import { OLD_ACTIVITY_LINE, readOldActivity } from './old-activity.js';
 import { ADDRESS_HINT, ADDRESS_URL, ADDRESS_WORDS, NO_ADDRESS } from './patterns.js';
 import { preprocess } from './preprocess.js';
-import { NOT_UNDERSTOOD, Reader } from './reader.js';
+import { MOST_BLOCKS_INSIDE, NOT_UNDERSTOOD, Reader, TooDeep } from './reader.js';
 import { isMermaid, isPlantUml } from './recognise.js';
 import { readSequence } from './sequence.js';
 import { findDiagrams } from './source.js';
@@ -32,6 +32,7 @@ const KINDS_WITH_TAG = new Map([
 const ADDRESS_WITH_WORDS = new RegExp(String.raw`\[\[${ADDRESS_URL}${ADDRESS_HINT}\s+(?=[^\]\s])${ADDRESS_WORDS}\]\]`);
 const WORTH_IT = 0.5;
 const NOTHING_TO_DRAW = 'there is nothing to draw';
+const TOO_DEEP = `it has more than ${MOST_BLOCKS_INSIDE} blocks inside each other`;
 const NOT_RECOGNISED =
   'this text is not recognised as PlantUML. If it is, write @startuml before it and @enduml after it';
 
@@ -58,7 +59,8 @@ function convertDiagram({ tag, isDeclared, lines: written }, readInclude) {
   const best = results.reduce((chosen, result) => (result.unknown < chosen.unknown ? result : chosen));
   if (!isDeclared && !isPlantUml(lines, best)) return { kind: 'unknown', problem: NOT_RECOGNISED };
   if (best.unknown > lines.length * WORTH_IT) {
-    return { kind: 'unknown', problem: 'this kind of diagram is not supported yet' };
+    const isTooDeep = results.some((result) => result.isTooDeep);
+    return { kind: 'unknown', problem: isTooDeep ? TOO_DEEP : 'this kind of diagram is not supported yet' };
   }
   if (!best.mermaid) return { kind: best.kind, problem: NOTHING_TO_DRAW };
   const all = [...losses, ...best.losses];
@@ -85,7 +87,12 @@ function inOrder(losses) {
 
 function attempt(kind, read, lines) {
   const reader = new Reader(lines);
-  const mermaid = read(reader);
-  const unknown = reader.losses.filter((loss) => loss.reason === NOT_UNDERSTOOD).length;
-  return { kind, mermaid, losses: reader.losses, understood: reader.understood, unknown };
+  try {
+    const mermaid = read(reader);
+    const unknown = reader.losses.filter((loss) => loss.reason === NOT_UNDERSTOOD).length;
+    return { kind, mermaid, losses: reader.losses, understood: reader.understood, unknown };
+  } catch (error) {
+    if (!(error instanceof TooDeep)) throw error;
+    return { kind, isTooDeep: true, understood: reader.understood, unknown: Infinity };
+  }
 }

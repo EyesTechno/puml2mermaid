@@ -176,6 +176,7 @@ class OldActivityDiagram {
     const lane = this.findLane(unquote(name.trimEnd()), line);
     lane.style ||= boxStyle(colours, line, this.reader);
     this.lanes.push(lane);
+    this.reader.checkDepth(this.lanes);
   }
 
   closeLane(line) {
