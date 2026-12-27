@@ -80,6 +80,17 @@ test('a colon next to a name starts the label', () => {
   assert.ok(mermaidLines('class A', 'A ..> B: uses').includes('A ..> B : uses'));
 });
 
+test('a label can be in quotes, and have the counts in it', () => {
+  const lines = mermaidLines(
+    'class A', 'A --> B : "uses"', 'A --> B : "1" has "many"', 'A --> B : "one" x', 'A --> B : x "two"',
+    'A "3" --> B : "uses"', 'A --> B : say "x" now',
+  );
+  assert.deepEqual(lines.slice(-6), [
+    'A --> B : uses', 'A "1" --> "many" B : has', 'A "one" --> B : x', 'A --> "two" B : x',
+    'A "3" --> B : uses', 'A --> B : say #quot;x#quot; now',
+  ]);
+});
+
 test('all the stereotypes go in the only annotation that Mermaid draws', () => {
   assert.ok(mermaidLines('interface A <<service>> <<public>>').includes('<<interface, service, public>>'));
 });

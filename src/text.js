@@ -191,3 +191,8 @@ export function asOneText(lines) {
 export function unquote(text) {
   return text.replace(/^"(.*)"$/, '$1');
 }
+
+/** The same for a text that can have quotes inside too: `"buys" and "sells"` keeps its quotes. */
+export function unquoteWhole(text) {
+  return text.replace(/^"([^"]*)"$/, '$1');
+}
