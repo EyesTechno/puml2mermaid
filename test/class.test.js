@@ -246,10 +246,26 @@ test('the stereotype of a package is reported, and is only styling if it is a sh
   assert.deepEqual(reasons('package shop <<Folder>> {', 'class A', '}'), ['styling']);
 });
 
-test('a note about a member is a note about its class', () => {
+const NO_MEMBER = 'Mermaid joins the whole class, and not one of its members';
+
+test('a note about a member is a note about its class, and that is reported', () => {
   const { mermaid, losses } = convertBody('class A', 'note right of A::run', 'It is fast', 'end note');
-  assert.deepEqual(losses, []);
+  assert.deepEqual(losses.map(({ line, reason }) => [line, reason]), [[3, NO_MEMBER]]);
   assert.ok(mermaid.includes('note for A "It is fast"'));
+});
+
+test('a line to a member goes to its class, and the last name is the member', () => {
+  const lines = ['class A', 'class shop::cart::B', 'A::x --> shop::cart::B::y', 'A --> shop::cart::B', 'A --> p::C::z'];
+  assert.deepEqual(mermaidLines(...lines).slice(-3), ['A --> shop_cart_B', 'A --> shop_cart_B', 'A --> p_C']);
+  assert.deepEqual(reasons(...lines), [NO_MEMBER, NO_MEMBER]);
+});
+
+test('a line or a note to a package adds no class', () => {
+  const body = ['package shop {', 'class A', '}', 'class B', 'B --> shop::A', 'note "x" as N', 'N .. shop'];
+  assert.doesNotMatch(convertBody(...body).mermaid, /class shop\b/);
+  assert.deepEqual(reasons(...body), [
+    'Mermaid cannot join packages in a class diagram', 'Mermaid can only join a note to a class',
+  ]);
 });
 
 test('the class of a member can have its package before it', () => {
