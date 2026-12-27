@@ -39,6 +39,7 @@ function main() {
     console.log(HELP);
     return;
   }
+  if (values.write && positionals.length === 0) throw new Error('--write needs the files or folders to change');
   if (values.write || positionals.some((path) => isFolder(path) || isMarkdown(path))) {
     migrate(positionals, { write: values.write, acceptLosses: values['accept-losses'] });
     return;

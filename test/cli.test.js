@@ -38,3 +38,9 @@ test('text that is not in UTF-8 is an error, because its letters would be damage
     assert.match(stderr, /^input: it is not in UTF-8/);
   }
 });
+
+test('--write needs files, because the standard input cannot be changed', () => {
+  const { status, stderr } = run('@startuml\nA -> B\n@enduml', '--write');
+  assert.equal(status, 2);
+  assert.match(stderr, /--write needs the files or folders/);
+});
