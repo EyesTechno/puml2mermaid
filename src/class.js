@@ -180,9 +180,9 @@ class ClassDiagram {
       this.relations.push({ from: declared, arrow: '*--', to: this.find(to), label: key });
       return;
     }
-    const member = readMember(line.text);
-    if (member.text) declared.members.push(member.text);
-    if (member.separator) this.reader.lose(line, 'Mermaid has no headings between members');
+    const { text, problem } = readMember(line.text);
+    if (text) declared.members.push(text);
+    if (problem) this.reader.lose(line, problem);
   }
 
   openPackage({ keyword, first, second, empty, colours, address }, line) {
