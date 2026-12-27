@@ -1,12 +1,12 @@
 // Component, deployment and use case diagrams. Mermaid has none of them, so they become flowcharts.
 
-import { describeBody, relationPattern, relationTexts } from './arrow.js';
+import { describeBody, relationPattern, relationTexts, WAY } from './arrow.js';
 import { boxStyle, lineStyle } from './colours.js';
 import { commonRules, HIDE } from './common.js';
 import { linkLine, SHAPES, writeFlowchart } from './flowchart.js';
 import { Names } from './names.js';
 import { noteRules } from './notes.js';
-import { ADDRESS, COLOURS, HYPHENS, NO_ADDRESS, NO_MORE_DOTS, STEREOTYPE } from './patterns.js';
+import { ADDRESS, COLOURS, hyphensWithout, NO_ADDRESS, NO_MORE_DOTS, STEREOTYPE } from './patterns.js';
 import { asOneText, stackTexts, toMermaidText, toUnderscoredText, unquote, withoutSpot } from './text.js';
 
 const OTHER_KINDS = [
@@ -15,7 +15,9 @@ const OTHER_KINDS = [
 ];
 const KIND = [...Object.keys(SHAPES), ...OTHER_KINDS].sort((one, other) => other.length - one.length).join('|');
 
-const PLAIN_NAME = String.raw`[\p{L}\p{N}_][\p{L}\p{N}_.$/]*${NO_MORE_DOTS}${HYPHENS}`;
+// In `shop-down->bank` the name is `shop`, and the line goes down.
+const LINE_WITH_WAY = String.raw`(?:${WAY})[-.=~\[]`;
+const PLAIN_NAME = String.raw`[\p{L}\p{N}_][\p{L}\p{N}_.$/]*${NO_MORE_DOTS}${hyphensWithout(LINE_WITH_WAY)}`;
 const COMPONENT = String.raw`\[[^\]*][^\]]*\]`;
 const USE_CASE = String.raw`\((?!\))[^()]*(?:\([^()]*\)[^()]*)*\)`;
 const ACTOR = ':[^:]+:';

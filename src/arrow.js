@@ -7,7 +7,7 @@ import { unquoteWhole } from './text.js';
 // Ends that are letters or digits need a space next to them, or they would be part of the name.
 const LEFT_END = String.raw`<\|\||<\||<<|<|\*|\+|\^|#|\}\||\}o|\}|\|\||\|o|\(\)|\)|\(|(?<=[\s"\])])[xo0]`;
 const RIGHT_END = String.raw`\|\|>|\|>|>>|>|\*|\+|\^|#|\|\{|o\{|\{|\|\||o\||\(\)|\(|\)|[xo0](?=[\s"(\[:])`;
-const WAY = '[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|le|ri|do|[lrudLRUD]';
+export const WAY = '[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|le|ri|do|[lrudLRUD]';
 // The sign of an interface in the middle of a line, as in: Phone -(0- Charger
 const SOCKET = String.raw`\(0\)|\(0|0\)|\(|\)|0`;
 const STYLE = String.raw`\[[^\]]*\]`;
