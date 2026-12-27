@@ -98,6 +98,23 @@ test('generic classes keep their parameters', () => {
   assert.ok(mermaidLines('class "List" as L', 'class Map<K, V>').includes('class Map["Map#lt;K, V#gt;"]'));
 });
 
+test('the parameters can be apart from the name, or after quotes', () => {
+  const body = ['class Bag <T extends Item> {', '}', 'interface "Shelf"<T>', 'class "Big bag" as Big <T> extends Bag'];
+  assert.deepEqual(mermaidLines(...body).slice(1), [
+    'class Bag["Bag#lt;T extends Item#gt;"]',
+    'class Shelf["Shelf#lt;T#gt;"] {', '<<interface>>', '}',
+    'class Big["Big bag#lt;T#gt;"]',
+    'Big --|> Bag',
+  ]);
+  assert.deepEqual(reasons(...body), []);
+});
+
+test('the last parameters of a class that is declared twice are the good ones', () => {
+  assert.deepEqual(mermaidLines('class "Bag"<in T>', 'class "Bag"<U>', 'class "Bag"').slice(1), [
+    'class Bag["Bag#lt;U#gt;"]',
+  ]);
+});
+
 test('a note with a name is joined to the class of its line', () => {
   const lines = mermaidLines('class A', 'note "be careful" as N1', 'N1 .. A');
   assert.ok(lines.includes('note for A "be careful"'));
