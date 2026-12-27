@@ -1,4 +1,5 @@
-// The notes of class, component, deployment and use case diagrams, which are all written the same way.
+// The notes of class, component and activity diagrams, which are all written the same way. State diagrams share only
+// the note about a line.
 
 import { COLOURS, STEREOTYPE } from './patterns.js';
 import { STYLING } from './reader.js';
