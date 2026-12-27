@@ -57,6 +57,17 @@ test('return goes back to who called', () => {
   assert.ok(mermaidLines('A -> B ++ : ask', 'return answer').includes('B-->>A: answer'));
 });
 
+test('return answers the message of the last activation, whoever was made active', () => {
+  const lines = mermaidLines('A -> B : ask', 'activate A', 'activate B', 'return one', 'return two');
+  assert.deepEqual(lines.slice(-3), ['B-->>A: one', 'deactivate B', 'B-->>A: two']);
+});
+
+test('any deactivation ends the last call, but the end of a participant does not', () => {
+  const calls = ['A -> B ++ : ask', 'B -> C ++ : look'];
+  assert.ok(mermaidLines(...calls, 'deactivate B', 'return found').includes('B-->>A: found'));
+  assert.ok(mermaidLines(...calls, 'destroy C', 'return found').includes('C-->>B: found'));
+});
+
 test('a group is a grey box with its name in a note', () => {
   const lines = mermaidLines('group Payment', 'A -> B : pay', 'end');
   assert.ok(lines.includes('rect rgba(128, 128, 128, 0.1)'));
