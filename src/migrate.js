@@ -89,9 +89,12 @@ function targetFor(file, index) {
 }
 
 function planWrite(plan, { file, target, text, isTaken }) {
-  const exists = existsSync(target);
-  if (exists && !isTaken && readText(target) === text) return;
-  if (exists || isTaken) {
+  if (isTaken) {
+    plan.left.push(`${file}: ${target} is already for another of these files, so it is not written`);
+    return;
+  }
+  if (existsSync(target)) {
+    if (readText(target) === text) return;
     plan.left.push(`${file}: ${target} is there already and is different, so it is not replaced`);
     return;
   }
