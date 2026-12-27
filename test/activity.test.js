@@ -1,20 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { convertBody, mermaidLines, reasons } from './helpers.js';
-
-/** The links as `from label to`, with the text of the steps in the place of their ids. */
-function paths(...lines) {
-  const written = mermaidLines(...lines);
-  const texts = new Map();
-  for (const line of written) {
-    const box = line.match(/^(?<id>\w+)[([{]+\/?"(?<text>.*?)"/);
-    if (box) texts.set(box.groups.id, box.groups.text.trim() || box.groups.id);
-  }
-  const links = written.map((line) => line.match(/^(?<from>\w+) (?:-->|-\.->)(?:\|"(?<label>.*)"\|)? (?<to>\w+)$/));
-  return links.filter(Boolean).map(({ groups: { from, label, to } }) => {
-    return [texts.get(from) ?? from, label, texts.get(to) ?? to].filter(Boolean).join(' > ');
-  });
-}
+import { convertBody, mermaidLines, paths, reasons } from './helpers.js';
 
 test('a whole activity diagram', () => {
   const { kind, mermaid, losses } = convertBody(

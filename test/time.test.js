@@ -32,6 +32,11 @@ const PLACES = {
   'a question of an activity': [
     'if (a…', 'if (a…) then', '(a…) elseif (b) then (c)', 'while (a…) is (b', 'case (…', 'repeat while (a) …',
   ],
+  'the old syntax of an activity': [
+    '(*) --> "a…', '(*) --> A…', '(*) --> A\nA…> B', '(*) --> A\nA -…> B', '(*) --> A\n-->[…] B', '(*) --> A\nif …',
+    '(*) --> A\nif "…" the', '(*) --> A\n=…= --> B', '(*) --> A #…!', '(*) --> A <<…', '-->…(*)',
+    '(*) --> A b…<', '(*) --> A b…=> c', '(*) --> A b in …!', '(*) --> A b <<…', '(*) --> A\nif "a" …"b',
+  ],
   'the preprocessor': [
     '!define A…', '!define A(…', '!$a = …', '!$a = "…', '!if (…', '!include a…', '!function $a(…', '%upper(…',
     '!while 0…',

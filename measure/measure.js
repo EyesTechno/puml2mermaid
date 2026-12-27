@@ -10,7 +10,7 @@ import { convert } from '../src/convert.js';
 import { drawMermaid, drawPlantUml, openBrowser, VERSIONS } from './browser.js';
 import { withC4Library } from './c4-library.js';
 import { compareLinks, missingWords } from './compare.js';
-import { readMermaid, readPlantUml } from './read.js';
+import { readingKind, readMermaid, readPlantUml } from './read.js';
 
 const FIRST_DIAGRAM = /@start[^]*?@end\w+/;
 const TOO_LONG = 40_000;
@@ -34,8 +34,9 @@ async function measureFile(page, file) {
   }
   const refused = drawings.filter((drawing) => drawing.problem).map((drawing) => [drawing.version, drawing.problem]);
   if (refused.length > 0) return { status: 'compared', kind, losses, refused };
-  const expected = await readPlantUml(page, svg, kind);
-  const links = compareLinks(expected.links, await readMermaid(page, mermaid, kind));
+  const reading = readingKind(kind, svg);
+  const expected = await readPlantUml(page, svg, reading);
+  const links = compareLinks(expected.links, await readMermaid(page, mermaid, reading));
   return { status: 'compared', kind, losses, refused, links, words: missingWords(expected.words, drawings) };
 }
 

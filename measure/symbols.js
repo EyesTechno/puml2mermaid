@@ -54,11 +54,15 @@ export const PLACES = {
   'activity lane': (text) => `|${text}|\n:x;`,
   'activity group': (text) => `partition "${text}" {\n:x;\n}`,
   'activity note': (text) => `:x;\nnote right: ${text}`,
+  'old activity step': (text) => `(*) --> "${text}"`,
+  'old activity question': (text) => `(*) --> A\nif "${text}" then\n--> B\nendif`,
+  'old activity arrow': (text) => `(*) -->[${text}] A`,
 };
 
 // In these places PlantUML itself gives another meaning to the symbols.
 const IMPOSSIBLE = [
-  { places: /participant|box|name|group|count/, text: /"/ },
+  { places: /participant|box|name|group|count|old activity (?:step|question)/, text: /"/ },
+  { places: /old activity arrow/, text: /\]/ },
   { places: /relation|line/, text: /^> / }, // PlantUML draws an arrow next to the text
   { places: /c4 box/, text: /<S>/ }, // the library writes more after it, so it starts a struck text
   { places: /stereotype/, text: /[<>]|^\(/ },

@@ -22,7 +22,7 @@ export function activityLinks(shapes) {
   return throughEmpty(steps, links);
 }
 
-function findSteps(shapes) {
+export function findSteps(shapes) {
   const boxes = shapes.filter((shape) => isStep(shape));
   const steps = boxes.map(({ tag, box }) => ({ tag, box, texts: [] }));
   for (const { box, text } of shapes.filter(({ tag }) => tag === 'text')) {

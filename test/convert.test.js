@@ -67,10 +67,9 @@ test('a reserved word cannot be an id', () => {
 });
 
 test('what is not supported says so and gives no Mermaid text', () => {
-  const activity = convertBody('(*) --> "Work"', '"Work" --> (*)');
-  assert.equal(activity.mermaid, undefined);
-  assert.match(activity.problem, /old syntax of activity diagrams/);
-  assert.match(convert('@startmindmap\n* a\n@endmindmap')[0].problem, /@startmindmap/);
+  const [mindMap] = convert('@startmindmap\n* a\n@endmindmap');
+  assert.equal(mindMap.mermaid, undefined);
+  assert.match(mindMap.problem, /@startmindmap/);
   assert.match(convertBody().problem, /nothing to draw/);
 });
 

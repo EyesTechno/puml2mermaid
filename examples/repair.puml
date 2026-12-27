@@ -1,0 +1,19 @@
+@startuml
+title Repair a bicycle
+
+partition Shop {
+  (*) --> "Look at the bicycle"
+  if "Can it be repaired?" then
+    -->[yes] "Repair it"
+    note right: It takes two days
+  else
+    -->[no] "Say why not"
+  endif
+}
+partition Customer {
+  "Repair it" --> "Pay"
+  "Say why not" --> "Take the bicycle"
+  "Pay" --> "Take the bicycle"
+  --> (*)
+}
+@enduml

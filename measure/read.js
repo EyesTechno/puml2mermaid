@@ -1,12 +1,24 @@
 // Says which two things each line joins, in a drawing of PlantUML and in what Mermaid understood of our text.
 
 import { activityLinks, throughEmpty } from './activity-links.js';
+import { isOldActivity, oldActivityLinks } from './old-activity-links.js';
+
+const OLD_ACTIVITY = 'old activity';
+
+/** How to read the drawings of this kind, which for activity diagrams depends on their syntax. */
+export function readingKind(kind, svg) {
+  return kind === 'activity' && isOldActivity(svg) ? OLD_ACTIVITY : kind;
+}
 
 /** @returns {Promise<{ words: string[], links: { from: string, to: string }[] }>} */
 export async function readPlantUml(page, svg, kind) {
   const { shapes, things, joined } = await page.evaluate(readSvg, svg);
   const words = shapes.filter(({ tag }) => tag === 'text').map(({ text }) => text);
   if (kind === 'activity') return { words, links: activityLinks(shapes) };
+  if (kind === OLD_ACTIVITY) {
+    const circles = Object.keys(things).filter((id) => things[id] === '*');
+    return { words, links: oldActivityLinks(shapes, joined, circles) };
+  }
   const links = joined.map(({ from, to }) => ({ from: things[from] ?? '', to: things[to] ?? '' }));
   return { words, links: links.filter(({ from, to }) => !isNote(from) && !isNote(to)) };
 }
@@ -27,6 +39,19 @@ function readSvg(svg) {
     const pairs = (element.getAttribute('points') ?? '').trim().split(/\s+/).filter(Boolean);
     return pairs.map((pair) => pair.split(',').map(Number)).map(([x, y]) => ({ x, y }));
   };
+  // The arrow head goes further than its line, and the first corner is its point. It is at the start of the lines that
+  // go up or to the left, because PlantUML draws them from their end.
+  const readEnds = (element) => {
+    const path = element.querySelector('path');
+    const head = element.querySelector('polygon');
+    if (!path) return {};
+    const [start, end] = [0, path.getTotalLength()].map((length) => path.getPointAtLength(length));
+    const ends = { start: { x: start.x, y: start.y }, end: { x: end.x, y: end.y } };
+    if (!head) return ends;
+    const [point] = readPoints(head);
+    const isBackwards = Math.hypot(start.x - point.x, start.y - point.y) < Math.hypot(end.x - point.x, end.y - point.y);
+    return { ...ends, [isBackwards ? 'start' : 'end']: point, isBackwards };
+  };
   const elements = [...document.querySelectorAll('rect,circle,ellipse,polygon,path,line,text')];
   const shapes = elements.map((element) => {
     const { x, y, width, height } = element.getBBox();
@@ -43,7 +68,9 @@ function readSvg(svg) {
   }
   const joined = [...document.querySelectorAll('g.link,g.message')]
     .filter((element) => element.querySelector('polygon,line,path'))
-    .map((element) => ({ from: element.getAttribute('data-entity-1'), to: element.getAttribute('data-entity-2') }));
+    .map((element) => ({
+      from: element.getAttribute('data-entity-1'), to: element.getAttribute('data-entity-2'), ...readEnds(element),
+    }));
   document.body.innerHTML = '';
   return { shapes, things, joined };
 }
@@ -51,17 +78,20 @@ function readSvg(svg) {
 export async function readMermaid(page, text, kind) {
   const { things, joined } = await page.evaluate(readDatabase, [text, kind]);
   const readable = things.map(({ id, label }) => ({ id, text: decode(label) }));
-  if (kind === 'activity') return throughEmpty(...activitySteps(readable, joined));
+  if (kind === 'activity') return throughEmpty(...activitySteps(readable, joined, /^(?:bar|note|lane|group)_/));
+  // In the old syntax PlantUML writes the question on the line, and not in the diamond.
+  if (kind === OLD_ACTIVITY) return throughEmpty(...activitySteps(readable, joined, /^(?:bar|note|lane|decision)_/));
   const names = new Map(readable.map((thing) => [thing.id, thing.text]));
   const nameOf = (id) => (/_start\d*$|_end\d*$|^\[\*\]$/.test(id) ? '*' : names.get(id) || id);
   const links = joined.filter(({ from }) => !/^note_\d+$/.test(from));
   return links.map(({ from, to }) => ({ from: nameOf(from), to: nameOf(to) }));
 }
 
-function activitySteps(things, joined) {
+/** @param withoutText the ids of the things that have no text in the drawing of PlantUML, or not in the same place */
+function activitySteps(things, joined, withoutText) {
   const textOf = ({ id, text }) => {
     if (/^(?:start|stop|end)_\d+$/.test(id)) return '*';
-    return /^(?:bar|note|lane|group)_\d+$/.test(id) ? '' : text.trim();
+    return withoutText.test(id) ? '' : text.trim();
   };
   const steps = new Map(things.map((thing) => [thing.id, { id: thing.id, text: textOf(thing) }]));
   const links = joined.map(({ from, to }) => ({ from: steps.get(from), to: steps.get(to) }));
