@@ -21,8 +21,8 @@ const PLACES = {
     'activate A …', 'box …', 'box a …!', 'ref over A …', '...…!', '||…!', '&…!', 'note over A…!',
   ],
   'a declaration': [
-    'class A …', 'class A extends …!', 'class A extends B …', 'package …!', 'package a …', 'component A …', '[A] #red…',
-    'component A [[a…', 'state A …', 'participant A …', 'hide a…',
+    'class A …', 'class A <T…', 'class "A"<…', 'class A extends …!', 'class A extends B …', 'package …!',
+    'package a …', 'component A …', '[A] #red…', 'component A [[a…', 'state A …', 'participant A …', 'hide a…',
   ],
   'a class': ['class A {\n--…!\n}', 'class A {\na …\n}', 'class A {\na(…\n}', 'class A extends B<…'],
   'a step of an activity': [
