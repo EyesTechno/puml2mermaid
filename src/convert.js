@@ -3,6 +3,7 @@
 import { ACTIVITY_LINE, readActivity } from './activity.js';
 import { readClass } from './class.js';
 import { readFlow } from './flow.js';
+import { OLD_ACTIVITY_LINE, readOldActivity } from './old-activity.js';
 import { ADDRESS_HINT, ADDRESS_URL, ADDRESS_WORDS, NO_ADDRESS } from './patterns.js';
 import { preprocess } from './preprocess.js';
 import { NOT_UNDERSTOOD, Reader } from './reader.js';
@@ -19,9 +20,9 @@ const KINDS = [
   { kind: 'state', read: readState },
   { kind: 'activity', read: readActivity, needs: ACTIVITY_LINE },
 ];
+// Only this syntax has (*). The others would take it for the name of something.
+const OLD_ACTIVITY = { kind: 'activity', read: readOldActivity, needs: OLD_ACTIVITY_LINE };
 
-// The old syntax of activity diagrams, as in: (*) --> "Open the door"
-const OLD_ACTIVITY = /^\(\*\)|(?:-|=)>\s*\(\*\)/;
 const ADDRESS_WITH_WORDS = new RegExp(String.raw`\[\[${ADDRESS_URL}${ADDRESS_HINT}\s+(?=[^\]\s])${ADDRESS_WORDS}\]\]`);
 const WORTH_IT = 0.5;
 const NOT_RECOGNISED =
@@ -44,10 +45,8 @@ function convertDiagram({ tag, isDeclared, lines: written }, readInclude) {
   const { lines, losses, problem } = preprocess(written, readInclude);
   if (problem) return { kind: 'unknown', problem };
   if (lines.length === 0) return { kind: 'unknown', problem: 'there is nothing to draw' };
-  if (lines.some((line) => OLD_ACTIVITY.test(line.text))) {
-    return { kind: 'activity', problem: 'the old syntax of activity diagrams, with (*), is not supported yet' };
-  }
-  const possible = KINDS.filter(({ needs }) => !needs || lines.some((line) => needs.test(line.text)));
+  const isPossible = ({ needs }) => !needs || lines.some((line) => needs.test(line.text));
+  const possible = isPossible(OLD_ACTIVITY) ? [OLD_ACTIVITY] : KINDS.filter(isPossible);
   const results = possible.map(({ kind, read }) => attempt(kind, read, lines));
   const best = results.reduce((chosen, result) => (result.unknown < chosen.unknown ? result : chosen));
   if (!isDeclared && !isPlantUml(lines, best)) return { kind: 'unknown', problem: NOT_RECOGNISED };

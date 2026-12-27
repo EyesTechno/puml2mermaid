@@ -85,9 +85,9 @@ In Markdown files, the ` ```plantuml ` and ` ```puml ` blocks become ` ```mermai
 | State | `stateDiagram-v2` |
 | Component, deployment, use case | `flowchart`, because Mermaid has no such diagrams |
 | C4, with the macros of C4-PlantUML | `flowchart`, or `sequenceDiagram` for C4_Sequence |
-| Activity | `flowchart`, with the swimlanes and partitions as boxes |
+| Activity, also in the old syntax with `(*)` | `flowchart`, with the swimlanes and partitions as boxes |
 
-Not yet: the old syntax of activity diagrams, with `(*)`, mind maps, Gantt and the other `@start…` kinds. They give an error.
+Not yet: mind maps, Gantt and the other `@start…` kinds. They give an error.
 
 Before it reads a diagram, it does what the PlantUML preprocessor does:
 
@@ -104,7 +104,7 @@ I took one diagram from each of 478 public repositories that I had not used to w
 - PlantUML could draw 364 of those 412 without a network. Mermaid 13 accepted all 364, and Mermaid 11.4 accepted 361.
 - Of their 6,034 arrows and lines, 98.4% join the same two things.
 
-Activity diagrams came later, with other files from 600 repositories: both versions accepted the 512 that could be compared, and 96.9% of the lines join the same steps. Of the C4 diagrams of another 271 repositories, both accepted all 212 that could be compared, and 99.5% of the lines match. In files with macros and variables, both accepted all 117 that could be compared, and 97.8% of the lines match. In 207 files with colours, notes on lines or `destroy`, both accepted only 198 at first, because of states without a name, and 97.5% of the lines match. In 120 Markdown files with diagrams, it replaced 276 of the 351 blocks, kept the others with the reason, and changed nothing else.
+Activity diagrams came later, with other files from 600 repositories: both versions accepted the 512 that could be compared, and 96.9% of the lines join the same steps. In the old syntax, with 126 files, both accepted all 115 that could be compared, but only 89.9% of the lines match, because of steps without quotes that it reported and now reads. With 69 other files, 98.2%. Of the C4 diagrams of another 271 repositories, both accepted all 212 that could be compared, and 99.5% of the lines match. In files with macros and variables, both accepted all 117 that could be compared, and 97.8% of the lines match. In 207 files with colours, notes on lines or `destroy`, both accepted only 198 at first, because of states without a name, and 97.5% of the lines match. In 120 Markdown files with diagrams, it replaced 276 of the 351 blocks, kept the others with the reason, and changed nothing else.
 
 Those are the results of the first attempt. [How it was measured](docs/accuracy.md) has the rest, with the mistakes that it found and are now fixed.
 
@@ -125,7 +125,7 @@ From JavaScript, `convert(text)` gives `{ kind, mermaid, losses }` for each diag
 
 ## If a diagram comes out wrong
 
-Please [open an issue](https://github.com/EyesTechno/puml2mermaid/issues) with the PlantUML text. Each statement is a rule, a pattern and what to do with it, in the file of its kind of diagram: [sequence](src/sequence.js), [class](src/class.js), [state](src/state.js), [component](src/flow.js) or [activity](src/activity.js). A new statement needs its rule and a test.
+Please [open an issue](https://github.com/EyesTechno/puml2mermaid/issues) with the PlantUML text. Each statement is a rule, a pattern and what to do with it, in the file of its kind of diagram: [sequence](src/sequence.js), [class](src/class.js), [state](src/state.js), [component](src/flow.js), [activity](src/activity.js) or [old activity](src/old-activity.js). A new statement needs its rule and a test.
 
 ## License
 

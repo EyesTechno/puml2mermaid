@@ -32,6 +32,20 @@ Written with 70 files, and then measured with others that the program had not se
 
 The script was corrected too between the first two columns, so they count some lines in another way. Most of the files that were not converted use the old syntax, with `(*)`.
 
+### The old syntax
+
+Written with the 25 files of the [count below](#how-often-each-kind-appears), and then measured with others from the code search, one for each repository. None of those repositories is in the count.
+
+| | 126 files, first attempt | The same, after the corrections | 69 other files, first attempt |
+| --- | --- | --- | --- |
+| Converted | 125 | 126 | 69 |
+| Compared, because PlantUML could draw them too | 115 | 116 | 68 |
+| Accepted by Mermaid 13.0.0 and 11.4.1 | 115 | 116 | 68 |
+| Steps that come after the same one | 1,220 of 1,357 (89.9%) | 1,356 of 1,384 (98.0%) | 887 of 903 (98.2%) |
+| Lines that PlantUML does not have | 10 | 10 | 4 |
+
+Almost all the missing lines of the first attempt were after a step of several words without quotes, `--> Open the door`. The program had reported each of them, and now it reads them. The first two times that it ran, the script read the ends of some lines wrong, so the numbers are from after correcting the script.
+
 ## Macros and variables
 
 Written with 40 files, and then measured with others from 180 repositories, all with variables, macros or conditions of their own:
@@ -78,6 +92,28 @@ Written with 140 files, and then tried once with 160 others. 120 of them had 351
 ## Symbols
 
 `measure/symbols.js` draws 61 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change, with 14 places more and with each text also as the first and the second line of two.
+
+## How often each kind appears
+
+On 27 December 2026, to decide what to do next, I counted what the program did not convert. The rule was written before the search: the files that the code search of GitHub gives for `extension:puml` in 10 ranges of size, with no other word, and only one for each repository. That gave 3,443 files. A kind is worth doing if 1% of the files have it, or if it needs little and Mermaid can draw it without saying something else. Below 0.3% it is left out.
+
+| | Files | |
+| --- | --- | --- |
+| Mind maps, `@startmindmap` | 26 (0.76%) | Mermaid has them |
+| Old activity diagrams, with `(*)` | 25 (0.73%) | Converted now |
+| Timing diagrams | 17 (0.49%) | Mermaid has nothing like them |
+| Wireframes, `salt` | 14 (0.41%) | Mermaid has nothing like them |
+| JSON, `@startjson` or inside another diagram | 9 (0.26%) | Rare |
+| Work breakdowns, `@startwbs` | 6 (0.17%) | Rare, but written like a mind map |
+| Gantt, `@startgantt` | 5 (0.15%) | Rare |
+| Graphviz, `@startdot` | 5 (0.15%) | It is not PlantUML |
+| JSON of the preprocessor | 3 (0.09%) | Rare |
+| `!foreach` | 2 (0.06%) | Rare |
+| YAML, `@startyaml` | 2 (0.06%) | Rare |
+| Networks, `nwdiag` | 2 (0.06%) | Rare |
+| Lists of the preprocessor | 1 (0.03%) | Rare |
+
+Another 47 files (1.4%) gave "this kind of diagram is not supported yet" for other reasons. About 20 of them are Graphviz graphs inside `@startuml`, and many others need files from other places.
 
 ## Do it yourself
 
