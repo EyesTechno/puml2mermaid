@@ -150,3 +150,10 @@ test('a PlantUML file without @startuml is not converted, and it says so', (t) =
   assert.match(stderr, /^a\.puml: it has no @startuml, so it is not converted/);
   assert.deepEqual(readdirSync(folder), ['a.puml']);
 });
+
+test('two files cannot go to the same .mmd file, and it says so', (t) => {
+  const files = { 'a.pu': '@startuml\nclass A\n@enduml', 'a.puml': '@startuml\nclass B\n@enduml' };
+  const { status, stderr } = runWith(t, files, '.');
+  assert.equal(status, 1);
+  assert.match(stderr, /^not converted a\.puml: a\.mmd is already for another of these files, so it is not written/);
+});
