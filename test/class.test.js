@@ -12,6 +12,11 @@ test('classes keep their colours, and their lines do not', () => {
   assert.deepEqual(reasons('package p #red {', 'class A', '}'), ['styling']);
 });
 
+test('a thick line is reported, and a dashed one is kept', () => {
+  assert.deepEqual(reasons('class A', 'A -[bold]-> B', 'A -[thickness=4]-> B'), ['styling', 'styling']);
+  assert.deepEqual(reasons('class A', 'A ==> B', 'A ..> B', 'A -[dashed]-> B'), []);
+});
+
 test('a note about a line is part of its text', () => {
   const lines = ['class A', 'A --> B : uses', 'note on link #pink : 1. why', 'A --> C'];
   lines.push('note right on link', 'x', 'end note');

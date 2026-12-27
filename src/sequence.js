@@ -136,7 +136,9 @@ class SequenceDiagram {
     const [from, to] = isReversed ? [right, left] : [left, right];
     const text = groups.text ? toMermaidText(groups.text) : '';
     if (groups.marks.includes('**')) this.lives.create(to, line);
-    if (groups.line.includes('#') || groups.colour) this.reader.lose(line, STYLING);
+    // Mermaid has no circle at the end of a message, as in `A ->o B`.
+    const hasCircle = `${groups.left}${groups.right}`.includes('o');
+    if (hasCircle || groups.line.includes('#') || groups.colour) this.reader.lose(line, STYLING);
     this.writeMessage(from, mermaidArrow(groups), to, text);
     this.applyMarks(groups.marks, from, to, line);
   }

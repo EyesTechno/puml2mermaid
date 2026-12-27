@@ -91,6 +91,11 @@ test('states keep their colours, but not the ones with others inside', () => {
   assert.deepEqual(reasons(...lines), ['styling']);
 });
 
+test('Mermaid has only one kind of arrow between states, so the others are reported', () => {
+  const lines = ['state A', 'A --> B', 'A -[dashed]-> B', 'A -[bold]-> B'];
+  assert.deepEqual(reasons(...lines), ['styling', 'styling']);
+});
+
 test('a note about an arrow is part of its text', () => {
   const lines = mermaidLines('state A {', 'state B', '}', 'A --> B : go', 'note on link : why', 'B --> B',
     'note on link', 'one', 'two', 'end note');
