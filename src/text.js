@@ -11,6 +11,8 @@ const LINE_BREAK = '\u0000';
 const STYLE_TAG = /<\/?(?:b|i|u|s|w|color|size|font|back|sub|sup|plain|code|img)\b[^<>]*>|<[&$][^<>]*>/gi;
 // At the end of a line it opens nothing, so it is text, as in: List<S>
 const LAST_TAG = /<(?:[biusw]|back|sub|sup|plain|code)>(?=\s*(?:\u0000|$))/gi;
+// <<include>> is written «include» in any text
+const GUILLEMETS = /<<([^<>\u0000]+)>>/g;
 const LINK = new RegExp(String.raw`\[\[(?<url>${ADDRESS_URL})${ADDRESS_HINT}(?<label>${ADDRESS_WORDS})\]\]`, 'g');
 // **bold**, //italic//, __underlined__, --struck--, ""monospaced"" and ~~waved~~
 const FIRST_MARK = /(?:\*\*|(?<!:)\/\/|__|""|~~)(?=\S)/g;
@@ -117,6 +119,7 @@ function plainLines(text) {
     .replace(/\\t/g, ' ')
     .replace(/\\[nlr]|%newline\(\)|%n\(\)|<br\s*\/?>/g, LINE_BREAK)
     .replace(LINK, (_, url, label) => label.trim() || url)
+    .replace(GUILLEMETS, (_, words) => `«${words.trim()}»`)
     .replace(LAST_TAG, (tag) => tag.replace(/./g, hideCharacter))
     .replace(STYLE_TAG, '');
   return withoutPairedMarks(unmarked)
