@@ -18,14 +18,25 @@ const hasExtension = (file, extensions) => extensions.includes(extname(file).toL
 export const isMarkdown = (file) => hasExtension(file, MARKDOWN_FILES);
 export const isFolder = (path) => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 
-/** The PlantUML and Markdown files of a folder. Links are not followed: they can lead out of it, or in circles. */
-export function findFiles(folder) {
-  const entries = readdirSync(folder, { withFileTypes: true }).sort((one, other) => (one.name < other.name ? -1 : 1));
-  return entries.flatMap((entry) => {
+/**
+ * The PlantUML and Markdown files of a folder. Links are not followed: they can lead out of it, or in circles.
+ * @param reportFolder receives each folder that cannot be read, and its error
+ */
+export function findFiles(folder, reportFolder) {
+  return entriesOf(folder, reportFolder).flatMap((entry) => {
     const path = join(folder, entry.name);
-    if (entry.isDirectory()) return isSkipped(entry.name) ? [] : findFiles(path);
+    if (entry.isDirectory()) return isSkipped(entry.name) ? [] : findFiles(path, reportFolder);
     return entry.isFile() && hasExtension(path, [...PLANTUML_FILES, ...MARKDOWN_FILES]) ? [path] : [];
   });
+}
+
+function entriesOf(folder, reportFolder) {
+  try {
+    return readdirSync(folder, { withFileTypes: true }).sort((one, other) => (one.name < other.name ? -1 : 1));
+  } catch (error) {
+    reportFolder(folder, error);
+    return [];
+  }
 }
 
 function isSkipped(folder) {

@@ -57,6 +57,7 @@ function printDiagrams(files, values) {
     for (const line of reportDiagram(diagram)) console.error(line);
   }
   if (converted.length < diagrams.length) process.exitCode = 1;
+  if (diagrams.some(({ isUnreadable }) => isUnreadable)) process.exitCode = 2;
 }
 
 /** Converts files where they are, or only says what would change. */
@@ -89,11 +90,17 @@ function markdownBlock(mermaid) {
   return `\`\`\`mermaid\n${mermaid}\n\`\`\``;
 }
 
+/** One file that cannot be read does not stop the others. */
 function readDiagrams(file) {
   const isInput = file === STANDARD_INPUT;
-  const text = readFileSync(file, 'utf8');
-  const readInclude = isInput ? undefined : includesOf(file, dirname(file));
-  return convert(text, { readInclude }).map((diagram) => ({ ...diagram, name: isInput ? 'input' : file }));
+  const name = isInput ? 'input' : file;
+  try {
+    const text = readFileSync(file, 'utf8');
+    const readInclude = isInput ? undefined : includesOf(file, dirname(file));
+    return convert(text, { readInclude }).map((diagram) => ({ ...diagram, name }));
+  } catch (error) {
+    return [{ name, problem: error.message, isUnreadable: true }];
+  }
 }
 
 try {

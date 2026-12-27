@@ -14,27 +14,34 @@ const HAS_DIAGRAM = /^[^\S\n]*@start\w+/m;
  *   for each file, what to write, and what to tell the user about what changes, what does not, and what is lost
  */
 export function planFiles(paths, options) {
-  const folders = new Map(paths.flatMap(filesWithFolder));
+  const unreadable = [];
+  const reportFolder = (folder, error) => unreadable.push(unreadablePlan(folder, error));
+  const folders = new Map(paths.flatMap((path) => filesWithFolder(path, reportFolder)));
   const targets = new Set();
-  return [...folders].map(([file, folder]) => {
+  const plans = [...folders].map(([file, folder]) => {
     try {
       const readInclude = includesOf(file, folder);
       return isMarkdown(file)
         ? planMarkdown(file, { ...options, readInclude })
         : planPlantUml(file, { targets, readInclude });
     } catch (error) {
-      return { ...emptyPlan(), left: [`${file}: ${error.message}`], isUnreadable: true };
+      return unreadablePlan(file, error);
     }
   });
+  return [...plans, ...unreadable];
 }
 
 /** Each file with the folder that its includes cannot leave. */
-function filesWithFolder(path) {
-  return isFolder(path) ? findFiles(path).map((file) => [file, path]) : [[path, dirname(path)]];
+function filesWithFolder(path, reportFolder) {
+  return isFolder(path) ? findFiles(path, reportFolder).map((file) => [file, path]) : [[path, dirname(path)]];
 }
 
 function emptyPlan() {
   return { writes: [], done: [], left: [], losses: [] };
+}
+
+function unreadablePlan(path, error) {
+  return { ...emptyPlan(), left: [`${path}: ${error.message}`], isUnreadable: true };
 }
 
 function planMarkdown(file, options) {
