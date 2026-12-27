@@ -9,7 +9,10 @@ const COMMENT_END = /^.*?'\//;
 const ENDS_IN_BACKSLASH = /(^|[^\\])\\$/;
 const OPEN_LABEL = /^\w+\s+\S+\s+as\s+"[^"]*$/;
 
-/** @returns {{ tag: string, lines: { text: string, number: number }[] }[]} */
+/**
+ * @returns {{ tag: string, isDeclared: boolean, lines: { text: string, number: number }[] }[]}
+ *   a text without any `@start…` is one diagram that is not declared
+ */
 export function findDiagrams(text) {
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map((line, index) => ({ text: line, number: index + 1 }));
   const diagrams = [];
@@ -17,7 +20,7 @@ export function findDiagrams(text) {
   for (const line of lines) {
     const start = line.text.match(START);
     if (start) {
-      current = { tag: start.groups.tag, lines: [] };
+      current = { tag: start.groups.tag, isDeclared: true, lines: [] };
       diagrams.push(current);
     } else if (END.test(line.text)) {
       current = null;
@@ -25,8 +28,8 @@ export function findDiagrams(text) {
       current?.lines.push(line);
     }
   }
-  const found = diagrams.length > 0 ? diagrams : [{ tag: 'uml', lines }];
-  return found.map((diagram) => ({ tag: diagram.tag, lines: joinLongLines(removeComments(diagram.lines)) }));
+  const found = diagrams.length > 0 ? diagrams : [{ tag: 'uml', isDeclared: false, lines }];
+  return found.map((diagram) => ({ ...diagram, lines: joinLongLines(removeComments(diagram.lines)) }));
 }
 
 function removeComments(lines) {

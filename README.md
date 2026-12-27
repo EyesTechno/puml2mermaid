@@ -118,6 +118,8 @@ Those are the results of the first attempt. [How it was measured](docs/accuracy.
 
 It reads the files that you name, or the standard input. The exit code is 0 if everything was converted, 1 if a diagram was not, and 2 if a file could not be read or written.
 
+A diagram can be without `@startuml`. But then the text needs lines that only PlantUML has, such as `A -> B`, because data, code or a letter also have lines such as `name: Ada`. If it is refused by mistake, write `@startuml` before it.
+
 From JavaScript, `convert(text)` gives `{ kind, mermaid, losses }` for each diagram, or `{ kind, problem }`.
 
 ## If a diagram comes out wrong

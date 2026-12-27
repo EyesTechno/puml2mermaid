@@ -78,7 +78,7 @@ function convertBlock(found, { acceptLosses, readInclude }) {
   const line = found.start + 1;
   const problem = found.problem ?? problemOf(found);
   if (problem) return { line, isReplaced: false, diagrams: [], problem };
-  const diagrams = convert(found.body, { readInclude }).map((diagram) => moveLosses(diagram, line));
+  const diagrams = convert(found.body, { readInclude, isDeclared: true }).map((diagram) => moveLosses(diagram, line));
   const isComplete = diagrams.every(({ mermaid }) => mermaid);
   const isWhole = diagrams.every((diagram) => importantLosses(diagram).length === 0);
   const hasComments = COMMENT.test(found.body);
