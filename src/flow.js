@@ -6,6 +6,7 @@ import {
 import { boxStyle, lineStyle } from './colours.js';
 import { commonRules, HIDE } from './common.js';
 import { linkLine, SHAPES, writeFlowchart } from './flowchart.js';
+import { Loops } from './loops.js';
 import { Names } from './names.js';
 import { noteRules } from './notes.js';
 import { ADDRESS, COLOURS, hyphensWithout, NO_ADDRESS, NO_MORE_DOTS, STEREOTYPE } from './patterns.js';
@@ -50,6 +51,7 @@ class FlowDiagram {
     this.root = { children: [] };
     this.scopes = [this.root];
     this.links = [];
+    this.loops = new Loops(reader);
     this.last = null;
     this.lastLink = null;
     this.noteCount = 0;
@@ -124,6 +126,7 @@ class FlowDiagram {
     const { isDotted, isThick, isHidden } = describeBody(body);
     this.lastLink = null;
     if (isHidden) return;
+    this.loops.add(start, end, line);
     const { fromCount = '', words, toCount = '', hasDirection } = relationTexts(groups);
     if (hasDirection) this.reader.lose(line, NO_READING_DIRECTION);
     if (hasOtherEnds(groups)) this.reader.lose(line, NO_END);
