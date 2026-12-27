@@ -35,6 +35,13 @@ test('two underscores are text in classes and on lines, and underline the text i
   assert.ok(mermaidLines('A -> B : __now__').includes('A->>B: now'));
 });
 
+test('<<include>> is «include» in any text, as in PlantUML', () => {
+  assert.ok(mermaidLines('(Buy) .> (Pay) : <<include>>').includes('Buy -.->|"«include»"| Pay'));
+  assert.ok(mermaidLines('participant "Shop <<web>>" as A', 'A -> B : 1 << 2').includes('participant A as Shop «web»'));
+  assert.ok(mermaidLines('A -> B : 1 << 2 >> 3').includes('A->>B: 1 «2» 3'));
+  assert.ok(mermaidLines('A -> B : 1 << 2').includes('A->>B: 1 #lt;#lt; 2'));
+});
+
 test('Mermaid would read these as Markdown or as a code, so they are escaped', () => {
   const texts = ['1. pay', '- item', '*a* b', '_a_ b', 'a@b.org', '&amp;', 'www.a.org'];
   const lines = mermaidLines(...texts.map((text) => `A -> B : ${text}`));

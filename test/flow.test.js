@@ -57,7 +57,7 @@ test('a whole component diagram', () => {
 test('use cases, with a line that points to the left', () => {
   const lines = mermaidLines(':Clerk: as C', '(Sell a book) as sell', 'sell <.. C : <<include>>');
   assert.ok(lines.includes('sell(["Sell a book"])'));
-  assert.ok(lines.includes('C -.->|"#lt;#lt;include#gt;#gt;"| sell'));
+  assert.ok(lines.includes('C -.->|"«include»"| sell'));
 });
 
 test('a note is a box joined to what it is about', () => {
