@@ -25,15 +25,17 @@ const INTERFACE = String.raw`\(\)\s*(?:"[^"]+"|${PLAIN_NAME})`;
 const SHORT_FORM = `${INTERFACE}|${COMPONENT}|${USE_CASE}|${ACTOR}`;
 const NAME = `${SHORT_FORM}|"[^"]+"|${PLAIN_NAME}`;
 
+// The space before `as` can be left out after a sign that ends a name, as in: node "Web shop"as shop
+const AS = String.raw`\s*(?<=[\s"\]):])as\s+`;
 const STEREOTYPES = String.raw`(?<stereotypes>(?:\s*${STEREOTYPE})*)(?:\s*\$\w+)*${ADDRESS}`;
 const ENDING = String.raw`${STEREOTYPES}(?<colours>${COLOURS})\s*(?<open>\{(?<empty>\s*\})?|\[(?<long>[^\]]*)\]?)?$`;
 const DECLARATION = new RegExp(
   String.raw`^(?<kind>${KIND})/?\s+(?<first>${NAME})(?<early>(?:\s*${STEREOTYPE})*)(?!\s*<<)`
-  + String.raw`(?:\s+as\s+(?<second>${NAME}))?${ENDING}`,
+  + `(?:${AS}(?<second>${NAME}))?${ENDING}`,
   'iu',
 );
 const SHORT_DECLARATION = new RegExp(
-  String.raw`^(?<first>${SHORT_FORM}|"[^"]+")(?:\s+as\s+(?<second>${NAME}))?${ENDING}`, 'iu');
+  `^(?<first>${SHORT_FORM}|"[^"]+")(?:${AS}(?<second>${NAME}))?${ENDING}`, 'iu');
 const ALIAS_DECLARATION = new RegExp(
   String.raw`^(?<second>${PLAIN_NAME})\s+as\s+(?<first>${SHORT_FORM})${ENDING}`, 'iu');
 const NAMELESS_CONTAINER = new RegExp(String.raw`^(?<kind>${KIND})${ENDING}`, 'iu');
