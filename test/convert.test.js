@@ -67,6 +67,12 @@ test('a reserved word cannot be an id', () => {
   assert.ok(mermaidLines('participant end', 'end -> B').includes('participant n_end as end'));
 });
 
+test('a picture in a text is reported, also in a line with colours', () => {
+  const { mermaid, losses } = convertBody('component "Shop <img:shop.png{scale=0.5}>" as A #red;text.bold', '[B] --> A');
+  assert.ok(mermaid.includes('"Shop"'), mermaid);
+  assert.deepEqual(losses.map(({ line, reason }) => [line, reason]), [[2, 'styling'], [2, 'the picture is not kept']]);
+});
+
 test('a diagram with thousands of blocks inside each other says so', () => {
   const problemOf = (depth, open, inside, close, tag = 'uml') => {
     const lines = [...Array(depth).fill(open), inside, ...Array(depth).fill(close)];

@@ -6,7 +6,7 @@ import { readFlow } from './flow.js';
 import { OLD_ACTIVITY_LINE, readOldActivity } from './old-activity.js';
 import { ADDRESS_HINT, ADDRESS_URL, ADDRESS_WORDS, NO_ADDRESS } from './patterns.js';
 import { preprocess } from './preprocess.js';
-import { MOST_BLOCKS_INSIDE, NOT_UNDERSTOOD, Reader, TooDeep } from './reader.js';
+import { MOST_BLOCKS_INSIDE, NOT_UNDERSTOOD, Reader, STYLING, TooDeep } from './reader.js';
 import { isMermaid, isPlantUml } from './recognise.js';
 import { readSequence } from './sequence.js';
 import { findDiagrams } from './source.js';
@@ -29,7 +29,12 @@ const KINDS_WITH_TAG = new Map([
   ['wbs', { kind: 'wbs', read: readBreakdown }],
 ]);
 
+// `[[https://example.com the shop]]`, where only the words are kept, and `<img:shop.png>`.
 const ADDRESS_WITH_WORDS = new RegExp(String.raw`\[\[${ADDRESS_URL}${ADDRESS_HINT}\s+(?=[^\]\s])${ADDRESS_WORDS}\]\]`);
+const LOST_IN_TEXTS = [
+  { pattern: ADDRESS_WITH_WORDS, reason: NO_ADDRESS },
+  { pattern: /<img\b[^<>]*>/i, reason: 'the picture is not kept' },
+];
 const WORTH_IT = 0.5;
 const NOTHING_TO_DRAW = 'there is nothing to draw';
 const TOO_DEEP = `it has more than ${MOST_BLOCKS_INSIDE} blocks inside each other`;
@@ -64,7 +69,7 @@ function convertDiagram({ tag, isDeclared, lines: written }, readInclude) {
   }
   if (!best.mermaid) return { kind: best.kind, problem: NOTHING_TO_DRAW };
   const all = [...losses, ...best.losses];
-  return { kind: best.kind, mermaid: best.mermaid, losses: inOrder([...all, ...lostAddresses(lines, all)]) };
+  return { kind: best.kind, mermaid: best.mermaid, losses: inOrder([...all, ...lostInTexts(lines, all)]) };
 }
 
 function possibleKinds(tag, lines) {
@@ -73,12 +78,13 @@ function possibleKinds(tag, lines) {
   return isPossible(OLD_ACTIVITY) ? [OLD_ACTIVITY] : KINDS.filter(isPossible);
 }
 
-/** `[[https://example.com the shop]]` in a text: only its words are kept. */
-function lostAddresses(lines, losses) {
-  const reported = new Set(losses.map(({ line }) => line));
-  return lines
-    .filter(({ number, text }) => ADDRESS_WITH_WORDS.test(text) && !reported.has(number))
-    .map(({ number, text }) => ({ line: number, text, reason: NO_ADDRESS }));
+/** What the readers leave out of a text without saying it, in the lines where they have not said anything else. */
+function lostInTexts(lines, losses) {
+  const reported = new Set(losses.filter(({ reason }) => reason !== STYLING).map(({ line }) => line));
+  return lines.filter(({ number }) => !reported.has(number)).flatMap(({ number, text }) => {
+    const reasons = LOST_IN_TEXTS.filter(({ pattern }) => pattern.test(text)).map(({ reason }) => reason);
+    return reasons.map((reason) => ({ line: number, text, reason }));
+  });
 }
 
 function inOrder(losses) {
