@@ -86,15 +86,17 @@ In Markdown files, the ` ```plantuml ` and ` ```puml ` blocks become ` ```mermai
 | Component, deployment, use case | `flowchart`, because Mermaid has no such diagrams |
 | C4, with the macros of C4-PlantUML | `flowchart`, or `sequenceDiagram` for C4_Sequence |
 | Activity, also in the old syntax with `(*)` | `flowchart`, with the swimlanes and partitions as boxes |
+| Mind map | `mindmap`, or `flowchart` if it has several roots |
+| Work breakdown (WBS) | `flowchart`, with a box for each part |
 
-Not yet: mind maps, Gantt and the other `@start…` kinds. They give an error.
+Not yet: Gantt, JSON and the other `@start…` kinds, and timing diagrams. They give an error.
 
 Before it reads a diagram, it does what the PlantUML preprocessor does:
 
 - Variables, `!define`, `!procedure`, `!function`, `!if` and `!while`. Lists, `!foreach`, JSON and functions such as `%date()` are not supported, and are reported.
 - `!include` and `!includesub` of files in the folder that you convert, or in the folder of the file if you name only a file. It never reads a file out of there, also through a link, and never downloads one.
 
-Mermaid decides where things go, so positions and hidden lines are not kept. It keeps the colours of classes, states, components and activity steps, of the arrows of flowcharts and of the boxes of sequence diagrams. Mermaid has no colours for participants, messages or the lines between classes, and those of `skinparam` and `<style>` are left out.
+Mermaid decides where things go, so positions and hidden lines are not kept. It keeps the colours of classes, states, components and activity steps, of the arrows of flowcharts and of the boxes of sequence diagrams. Mermaid has no colours for mind maps, participants, messages or the lines between classes, and those of `skinparam` and `<style>` are left out.
 
 ## Does it work with real diagrams?
 
@@ -104,7 +106,7 @@ I took one diagram from each of 478 public repositories that I had not used to w
 - PlantUML could draw 364 of those 412 without a network. Mermaid 13 accepted all 364, and Mermaid 11.4 accepted 361.
 - Of their 6,034 arrows and lines, 98.4% join the same two things.
 
-Activity diagrams came later, with other files from 600 repositories: both versions accepted the 512 that could be compared, and 96.9% of the lines join the same steps. In the old syntax, with 126 files, both accepted all 115 that could be compared, but only 89.9% of the lines match, because of steps without quotes that it reported and now reads. With 69 other files, 98.2%. Of the C4 diagrams of another 271 repositories, both accepted all 212 that could be compared, and 99.5% of the lines match. In files with macros and variables, both accepted all 117 that could be compared, and 97.8% of the lines match. In 207 files with colours, notes on lines or `destroy`, both accepted only 198 at first, because of states without a name, and 97.5% of the lines match. In 120 Markdown files with diagrams, it replaced 276 of the 351 blocks, kept the others with the reason, and changed nothing else.
+Activity diagrams came later, with other files from 600 repositories: both versions accepted the 512 that could be compared, and 96.9% of the lines join the same steps. In the old syntax, with 126 files, both accepted all 115 that could be compared, but only 89.9% of the lines match, because of steps without quotes that it reported and now reads. With 69 other files, 98.2%. In 120 files with mind maps and 143 with work breakdowns, both accepted all 222 that could be compared, and 99.0% of the lines match. Of the C4 diagrams of another 271 repositories, both accepted all 212 that could be compared, and 99.5% of the lines match. In files with macros and variables, both accepted all 117 that could be compared, and 97.8% of the lines match. In 207 files with colours, notes on lines or `destroy`, both accepted only 198 at first, because of states without a name, and 97.5% of the lines match. In 120 Markdown files with diagrams, it replaced 276 of the 351 blocks, kept the others with the reason, and changed nothing else.
 
 Those are the results of the first attempt. [How it was measured](docs/accuracy.md) has the rest, with the mistakes that it found and are now fixed.
 
@@ -125,7 +127,7 @@ From JavaScript, `convert(text)` gives `{ kind, mermaid, losses }` for each diag
 
 ## If a diagram comes out wrong
 
-Please [open an issue](https://github.com/EyesTechno/puml2mermaid/issues) with the PlantUML text. Each statement is a rule, a pattern and what to do with it, in the file of its kind of diagram: [sequence](src/sequence.js), [class](src/class.js), [state](src/state.js), [component](src/flow.js), [activity](src/activity.js) or [old activity](src/old-activity.js). A new statement needs its rule and a test.
+Please [open an issue](https://github.com/EyesTechno/puml2mermaid/issues) with the PlantUML text. Each statement is a rule, a pattern and what to do with it, in the file of its kind of diagram: [sequence](src/sequence.js), [class](src/class.js), [state](src/state.js), [component](src/flow.js), [activity](src/activity.js), [old activity](src/old-activity.js) or [mind map and work breakdown](src/tree.js). A new statement needs its rule and a test.
 
 ## License
 

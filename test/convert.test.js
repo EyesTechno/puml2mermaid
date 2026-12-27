@@ -67,9 +67,9 @@ test('a reserved word cannot be an id', () => {
 });
 
 test('what is not supported says so and gives no Mermaid text', () => {
-  const [mindMap] = convert('@startmindmap\n* a\n@endmindmap');
-  assert.equal(mindMap.mermaid, undefined);
-  assert.match(mindMap.problem, /@startmindmap/);
+  const [wireframe] = convert('@startsalt\n{ a }\n@endsalt');
+  assert.equal(wireframe.mermaid, undefined);
+  assert.match(wireframe.problem, /@startsalt/);
   assert.match(convertBody().problem, /nothing to draw/);
 });
 

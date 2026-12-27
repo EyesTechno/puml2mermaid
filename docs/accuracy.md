@@ -46,6 +46,21 @@ Written with the 25 files of the [count below](#how-often-each-kind-appears), an
 
 Almost all the missing lines of the first attempt were after a step of several words without quotes, `--> Open the door`. The program had reported each of them, and now it reads them. The first two times that it ran, the script read the ends of some lines wrong, so the numbers are from after correcting the script.
 
+## Mind maps and work breakdowns
+
+Written with 39 files of each kind, and then measured with others, one for each repository and none of the count below. PlantUML does not say in its SVG what is under what, so the script works it out from the lines of the drawing.
+
+| | Mind maps, first attempt | After the corrections | Work breakdowns, first attempt | After the corrections |
+| --- | --- | --- | --- | --- |
+| Files | 120 | 120 | 143 | 143 |
+| Converted | 116 | 116 | 137 | 137 |
+| Compared, because PlantUML could draw them too | 104 | 104 | 118 | 118 |
+| Accepted by Mermaid 13.0.0 and 11.4.1 | 104 | 104 | 118 | 118 |
+| Lines that join the same two things | 3,405 of 3,444 (98.9%) | 3,412 of 3,444 (99.1%) | 3,595 of 3,624 (99.2%) | 3,606 of 3,624 (99.5%) |
+| Lines that PlantUML does not have | 34 | 32 | 37 | 40 |
+
+The first attempt had a silent mistake: a mark with several signs, such as `++-`, had the level of the first ones, and the others were in its text.
+
 ## Macros and variables
 
 Written with 40 files, and then measured with others from 180 repositories, all with variables, macros or conditions of their own:
@@ -99,12 +114,12 @@ On 27 December 2026, to decide what to do next, I counted what the program did n
 
 | | Files | |
 | --- | --- | --- |
-| Mind maps, `@startmindmap` | 26 (0.76%) | Mermaid has them |
+| Mind maps, `@startmindmap` | 26 (0.76%) | Converted now |
 | Old activity diagrams, with `(*)` | 25 (0.73%) | Converted now |
 | Timing diagrams | 17 (0.49%) | Mermaid has nothing like them |
 | Wireframes, `salt` | 14 (0.41%) | Mermaid has nothing like them |
 | JSON, `@startjson` or inside another diagram | 9 (0.26%) | Rare |
-| Work breakdowns, `@startwbs` | 6 (0.17%) | Rare, but written like a mind map |
+| Work breakdowns, `@startwbs` | 6 (0.17%) | Rare, but converted now, because they are written like a mind map |
 | Gantt, `@startgantt` | 5 (0.15%) | Rare |
 | Graphviz, `@startdot` | 5 (0.15%) | It is not PlantUML |
 | JSON of the preprocessor | 3 (0.09%) | Rare |
