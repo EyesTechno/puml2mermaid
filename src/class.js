@@ -3,6 +3,7 @@
 import {
   describeBody, hasSocket, hasStyle, NO_END, NO_READING_DIRECTION, relationPattern, relationTexts,
 } from './arrow.js';
+import { ClassNames } from './class-names.js';
 import { boxStyle } from './colours.js';
 import { commonRules, heading, HIDE } from './common.js';
 import { Loops } from './loops.js';
@@ -82,13 +83,13 @@ class ClassDiagram {
   constructor(reader) {
     this.reader = reader;
     this.names = new Names();
-    this.classes = new Map();
-    this.shortNames = new Map();
+    this.classNames = new ClassNames();
+    this.classes = this.classNames.classes;
     this.scopes = [];
-    this.packages = new Set();
     // Where each part of the name of a package was first written.
     this.packageLines = new Map();
-    this.separator = '.';
+    // What is read in the packages that have an alias.
+    this.packageLabels = new Map();
     this.relations = [];
     this.loops = new Loops(reader);
     this.notes = new Map();
@@ -102,43 +103,42 @@ class ClassDiagram {
     return this.scopes.slice(Math.max(start, 0)).flatMap((scope) => scope.path);
   }
 
-  /** The class with this name, which is created on its first use. */
+  /** The class that a line, a note or a member is about. It is created on its first use. */
   find(written) {
-    const { path, name, generic } = splitName(written, this.separator);
-    const known = this.lookUp(path, name);
-    if (known) return known;
-    // A name with dots is complete. A short one belongs to the package around it.
-    const fullPath = path.length > 0 ? path : this.path;
-    const fullName = [...fullPath, name].join('.');
+    return this.lookUp(written) ?? this.findDeclared(written);
+  }
+
+  lookUp(written) {
+    return this.classNames.findClass(this.classNames.locate(written, this.path));
+  }
+
+  /** The class that is declared here, although there is another with the same name in another package. */
+  findDeclared(written) {
+    const place = this.classNames.locate(written, this.path);
+    return this.classes.get(place.fullName) ?? this.create(place);
+  }
+
+  create(place) {
+    const { path, name, generic } = place;
+    this.reader.checkDepth(path);
     const created = {
-      id: this.names.idFor(fullName),
+      id: this.names.idFor([...path, name].join('.')),
       label: labelText(name + generic),
       parameters: parametersText(generic),
-      path: fullPath,
+      path,
       stereotypes: [],
       members: [],
     };
     this.rememberPackage(path, this.reader.current);
-    this.classes.set(fullName, created);
-    if (!this.shortNames.has(name)) this.shortNames.set(name, created);
+    this.classNames.addClass(place, created);
     return created;
-  }
-
-  /** Looks in the package around the name, then in the one around that, and so on. */
-  lookUp(path, name) {
-    const around = this.path;
-    for (let depth = around.length; depth >= 0; depth -= 1) {
-      const known = this.classes.get([...around.slice(0, depth), ...path, name].join('.'));
-      if (known) return known;
-    }
-    return path.length === 0 ? this.shortNames.get(name) : undefined;
   }
 
   declare(groups, line) {
     const { keyword, first, second, generic, stereotypes, parents, interfaces, body, inline } = groups;
     // Both `"Long name" as X` and `X as "Long name"` are valid.
     const isLabelFirst = second !== undefined && !second.startsWith('"');
-    const declared = this.find(isLabelFirst ? second : first);
+    const declared = this.findDeclared(isLabelFirst ? second : first);
     const label = isLabelFirst || second === undefined ? first : second;
     // The name of an object is underlined in UML, as in `object "__cart : Cart__" as C`.
     const isObject = /^(?:object|map)$/i.test(keyword);
@@ -175,7 +175,7 @@ class ClassDiagram {
 
   addParents(declared, names, arrow) {
     for (const name of splitOutsideGenerics(names ?? '')) {
-      this.relations.push({ from: declared, arrow, to: this.find(name) });
+      this.relations.push({ from: declared, arrow, to: this.findDeclared(name) });
     }
   }
 
@@ -202,21 +202,31 @@ class ClassDiagram {
   }
 
   openPackage(groups, line) {
-    const { keyword, first, second, empty } = groups;
     this.loseLooks(groups, line);
-    const isAliasSecond = second !== undefined && !second.startsWith('"');
-    const name = unquote((isAliasSecond ? first : second ?? first) ?? keyword);
-    // Dots in a namespace are levels, as in Java. In quotes they are part of the text.
-    const isPlain = first === undefined || !first.startsWith('"');
-    const parts = this.separator ? name.split(this.separator).filter(Boolean) : [name];
-    const isComplete = parts.length > 1 && parts[0] === this.path[0];
-    const path = isPlain || isComplete ? parts : [name];
-    for (const used of [name, second, path.at(-1)]) this.packages.add(unquote(used ?? name));
-    const readablePath = path.map(toPlainText);
-    this.rememberPackage(readablePath, line);
-    this.scopes.push({ path: readablePath, isComplete, classesBefore: this.classes.size });
+    const scope = this.readPackageName(groups);
+    this.rememberPackage(scope.path, line);
+    this.scopes.push({ ...scope, classesBefore: this.classes.size });
     this.reader.checkDepth(this.scopes);
-    if (empty) this.closeScope(line);
+    this.reader.checkDepth(this.path);
+    this.classNames.addPackage(this.path);
+    if (groups.empty) this.closeScope(line);
+  }
+
+  /** The path of a package and if it is complete, or if it goes inside the package around it. */
+  readPackageName({ keyword, first, second }) {
+    if (second !== undefined) {
+      const isAliasSecond = !second.startsWith('"');
+      const alias = unquote(isAliasSecond ? second : first);
+      const label = toPlainText(unquote(isAliasSecond ? first : second));
+      this.packageLabels.set([...this.path, alias].join('.'), label);
+      return { path: [alias], isComplete: false };
+    }
+    const name = unquote(first ?? keyword);
+    // Dots in a namespace are levels, as in Java. In quotes they are part of the text.
+    const isPlain = !first?.startsWith('"');
+    const parts = this.classNames.split(name);
+    const isComplete = parts.length > 1 && parts[0] === this.path[0];
+    return { path: (isPlain || isComplete ? parts : [name]).map(toPlainText), isComplete };
   }
 
   loseLooks({ stereotypes, colours, address }, line) {
@@ -241,7 +251,13 @@ class ClassDiagram {
   }
 
   loseEmpty({ path }, line) {
-    if (path.length > 0) this.reader.lose(line, `the package ${path.at(-1)} has no new classes, so it is not drawn`);
+    if (path.length === 0) return;
+    const label = this.packageLabel([...this.path, ...path]);
+    this.reader.lose(line, `the package ${label} has no new classes, so it is not drawn`);
+  }
+
+  packageLabel(path) {
+    return this.packageLabels.get(path.join('.')) ?? path.at(-1);
   }
 
   relate(groups, line) {
@@ -281,14 +297,12 @@ class ClassDiagram {
 
   /** In `Order::total --> Price` the line starts at a member of the class Order. */
   withoutMember(name) {
-    const { path, name: ownName } = splitName(name, this.separator);
-    const isWhole = this.separator === '::' || name.startsWith('"') || this.lookUp(path, ownName);
+    const isWhole = this.classNames.separator === '::' || name.startsWith('"') || this.lookUp(name);
     return isWhole ? name : name.replace(MEMBER, '');
   }
 
   isPackage(name) {
-    const plain = unquote(name);
-    return this.packages.has(plain) && !this.lookUp([], plain);
+    return this.classNames.isPackage(this.classNames.locate(name, this.path), this.path);
   }
 
   /** `(Student, Course) .. Enrolment`: the third class says more about the line between the other two. */
@@ -360,8 +374,9 @@ class ClassDiagram {
   namespaceId(path) {
     const ids = path.map((part, index) => {
       const names = index === 0 ? this.names : new Names();
-      const id = names.readableIdFor(`package ${part}`, part);
-      if (id !== part.normalize('NFC')) this.loseName(part, id);
+      const label = this.packageLabel(path.slice(0, index + 1));
+      const id = names.readableIdFor(`package ${part}`, label);
+      if (id !== label.normalize('NFC')) this.loseName(part, id);
       return id;
     });
     return ids.join('.');
@@ -416,14 +431,6 @@ function noteLines({ text, targets }) {
   return targets.map(({ id }) => `  note for ${id} "${text}"`);
 }
 
-/** `shop.Order<T>` is the class Order, with T, in the package shop. */
-function splitName(written, separator) {
-  if (written.startsWith('"')) return { path: [], name: unquote(written), generic: '' };
-  const [, plain, generic] = written.match(/^([^<]*)(<.*>)?$/) ?? [null, written, ''];
-  const parts = separator ? plain.split(separator).filter(Boolean) : [plain];
-  return { path: parts.slice(0, -1), name: parts.at(-1) ?? plain, generic: generic ?? '' };
-}
-
 /** The names between the commas. The first comma of `Map<K, V>, Closeable` is part of a name. */
 function splitOutsideGenerics(names) {
   const found = [''];
@@ -450,7 +457,7 @@ export function readClass(reader) {
       name: NAME, addNote: (note) => diagram.addNote(note), addToLine: (text) => diagram.addToLine(text),
     }),
     { pattern: /^set\s+(?:namespaceSeparator|separator)\s+(?<separator>\S+)$/i,
-      read: ({ separator }) => { diagram.separator = separator.toLowerCase() === 'none' ? null : separator; } },
+      read: ({ separator }) => diagram.classNames.setSeparator(separator) },
     { pattern: HIDE, read: (_, line) => reader.lose(line, 'nothing is hidden') },
     { pattern: DECLARATION, read: (groups, line) => diagram.declare(groups, line) },
     { pattern: /^together\s*\{$/i, read: () => diagram.scopes.push({ path: [], classesBefore: 0 }) },

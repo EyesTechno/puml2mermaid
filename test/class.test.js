@@ -268,6 +268,45 @@ test('a line or a note to a package adds no class', () => {
   ]);
 });
 
+const TWO_ORDERS = [
+  'package shop {', 'class Order {', 'items', '}', '}', 'package bank {', 'class Order {', 'amount', '}',
+];
+
+test('the classes with the same name in two packages are not the same', () => {
+  assert.deepEqual(mermaidLines(...TWO_ORDERS, '}', 'class Order'), [
+    'classDiagram', 'namespace shop {', 'class shop_Order["Order"] {', 'items', '}', '}',
+    'namespace bank {', 'class bank_Order["Order"] {', 'amount', '}', '}', 'class Order',
+  ]);
+});
+
+test('a line goes to the class of its package, or to the only one with that name', () => {
+  const [inside] = mermaidLines(...TWO_ORDERS, 'Bill --> Order', '}').slice(-1);
+  assert.equal(inside, 'bank_Bill --> bank_Order');
+  assert.equal(mermaidLines('package shop {', 'class Order', '}', 'Bill --> Order').at(-1), 'Bill --> shop_Order');
+  // PlantUML does not choose between two either: it draws another.
+  assert.equal(mermaidLines(...TWO_ORDERS, '}', 'Bill --> Order').at(-1), 'Bill --> Order');
+});
+
+test('what a class extends is in its package, as in PlantUML', () => {
+  const lines = ['class Item', 'package shop {', 'class Book extends Item', 'class Pen extends bank.Item', '}'];
+  assert.deepEqual(mermaidLines(...lines).slice(-2), ['shop_Book --|> shop_Item', 'shop_Pen --|> shop_bank_Item']);
+  assert.equal(mermaidLines('package bank {', 'class Item', '}', ...lines).at(-1), 'shop_Pen --|> bank_Item');
+});
+
+test('without a separator there is one class with each name', () => {
+  const lines = mermaidLines('set separator none', ...TWO_ORDERS, 'class Bill extends Order', '}');
+  assert.equal(lines.at(-1), 'bank_Bill --|> shop_Order');
+  assert.ok(lines.includes('amount'));
+});
+
+test('a package is known by its alias', () => {
+  const lines = mermaidLines(
+    'package "Shop" as S {', 'class A', '}', 'package S {', 'class A {', 'total', '}', '}', 'B --> S.A');
+  assert.deepEqual(lines, [
+    'classDiagram', 'namespace Shop {', 'class S_A["A"] {', 'total', '}', '}', 'class B', 'B --> S_A',
+  ]);
+});
+
 test('the class of a member can have its package before it', () => {
   assert.deepEqual(mermaidLines('class shop.Order', 'shop.Order : total'), [
     'classDiagram', 'namespace shop {', 'class shop_Order["Order"] {', 'total', '}', '}',
