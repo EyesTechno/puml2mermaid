@@ -61,6 +61,13 @@ test('the space before "as" can be left out', () => {
   ].join('\n'));
 });
 
+test('a text in brackets can have more brackets in its lines', () => {
+  const body = ['node Panel [', 'Switches [x]', 'see [[https://a.org the shop]]', 'USB', ']', 'Panel --> [B]'];
+  assert.ok(mermaidLines(...body).includes('Panel["Switches [x]<br/>see the shop<br/>USB"]'));
+  assert.deepEqual(reasons(...body), ['the web address is not kept']);
+  assert.ok(mermaidLines('node Panel [', 'Switches', 'USB]', '[B]').includes('Panel["Switches<br/>USB"]'));
+});
+
 test('what is not kept of a thing is reported', () => {
   assert.deepEqual(reasons('component A [[https://a.org]]'), ['the web address is not kept']);
   assert.ok(mermaidLines('component A <<(S,#ff0000) server>>').includes('A["A<br/>«server»"]'));
