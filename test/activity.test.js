@@ -151,8 +151,11 @@ test('an answer can have several lines', () => {
   assert.deepEqual(paths('if (a?) then (yes,', 'always)', ':A;', 'endif'), ['a? > yes,<br/>always > A']);
 });
 
-test('an arrow can say its direction', () => {
-  assert.deepEqual(paths(':A;', '-left-> then;', ':B;'), ['A > then > B']);
+test('what looks like an arrow with a direction is a step, as in PlantUML', () => {
+  assert.deepEqual(paths(':A;', '-> then;', ':B;'), ['A > then > B']);
+  assert.deepEqual(paths(':A;', '-left-> :B;', '-->', ':C;'), [
+    'A > left-#gt; #58;B#59;', 'left-#gt; #58;B#59; > #45;#gt;', '#45;#gt; > C',
+  ]);
 });
 
 test('a list is a series of steps', () => {
