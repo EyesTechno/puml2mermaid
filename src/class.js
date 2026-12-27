@@ -182,6 +182,7 @@ class ClassDiagram {
     for (const used of [name, second, path.at(-1)]) this.packages.add(unquote(used ?? name));
     if (path.some(losesLetters)) this.reader.lose(line, 'Mermaid does not take all the letters of this name');
     this.scopes.push({ path, isComplete, classesBefore: this.classes.size });
+    this.reader.checkDepth(this.scopes);
     if (empty) this.closeScope(line);
   }
 

@@ -66,6 +66,24 @@ test('a reserved word cannot be an id', () => {
   assert.ok(mermaidLines('participant end', 'end -> B').includes('participant n_end as end'));
 });
 
+test('a diagram with thousands of blocks inside each other says so', () => {
+  const problemOf = (depth, open, inside, close, tag = 'uml') => {
+    const lines = [...Array(depth).fill(open), inside, ...Array(depth).fill(close)];
+    return convert([`@start${tag}`, ...lines, `@end${tag}`].join('\n'))[0].problem;
+  };
+  const blocks = [
+    ['package p {', 'component a', '}'], ['package p {', 'class A', '}'], ['state s {', '[*] --> A', '}'],
+    ['alt x', 'A -> B', 'end'], ['if (x) then (y)', ':a;', 'endif'], ['partition p {', ':a;', '}'],
+    ['partition p {', '(*) --> A', '}'],
+  ];
+  for (const block of blocks) {
+    assert.equal(problemOf(400, ...block), undefined, block[0]);
+    assert.equal(problemOf(10_000, ...block), 'it has more than 500 blocks inside each other', block[0]);
+  }
+  const mindMap = Array.from({ length: 2000 }, (_, level) => `${' '.repeat(level)}* x`).join('\n');
+  assert.match(convert(`@startmindmap\n${mindMap}\n@endmindmap`)[0].problem, /more than 500 blocks/);
+});
+
 test('what is not supported says so and gives no Mermaid text', () => {
   const [wireframe] = convert('@startsalt\n{ a }\n@endsalt');
   assert.equal(wireframe.mermaid, undefined);

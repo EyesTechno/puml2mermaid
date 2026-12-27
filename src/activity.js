@@ -135,6 +135,7 @@ class ActivityDiagram {
 
   open(type, line, details = {}) {
     this.blocks.push({ type, line, ends: [], ...details });
+    this.reader.checkDepth(this.blocks);
   }
 
   /** The block that a line such as `else` belongs to. Without it, the line is reported. */
@@ -283,6 +284,7 @@ class ActivityDiagram {
     const group = { ...this.create('group', toMermaidText(title)), isContainer: true, line, style };
     this.place.push(group);
     this.groups.push(group);
+    this.reader.checkDepth(this.groups);
   }
 
   closeGroup(line) {
