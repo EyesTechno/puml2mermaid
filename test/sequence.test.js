@@ -161,3 +161,11 @@ test('notes of several lines', () => {
   const lines = mermaidLines('A -> B : hi', 'note over A, B', 'one', 'two', 'end note');
   assert.ok(lines.includes('Note over A,B: one<br/>two'));
 });
+
+test('a line of dashes, or an arrow with nothing at its ends, is not a message', () => {
+  for (const line of ['-----', '[-> ]', '-> as C']) {
+    const { mermaid, losses } = convertBody('A -> B : hi', line);
+    assert.doesNotMatch(mermaid, /outside/);
+    assert.equal(losses.length, 1, line);
+  }
+});
