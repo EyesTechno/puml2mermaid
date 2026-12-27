@@ -7,7 +7,7 @@ import { linkLine, SHAPES, writeFlowchart } from './flowchart.js';
 import { Names } from './names.js';
 import { noteRules } from './notes.js';
 import { ADDRESS, COLOURS, HYPHENS, NO_ADDRESS, NO_MORE_DOTS, STEREOTYPE } from './patterns.js';
-import { asOneText, stackTexts, toMermaidText, unquote, withoutSpot } from './text.js';
+import { asOneText, stackTexts, toMermaidText, toUnderscoredText, unquote, withoutSpot } from './text.js';
 
 const OTHER_KINDS = [
   'action', 'agent', 'artifact', 'boundary', 'component', 'control', 'entity', 'file', 'folder', 'frame', 'label',
@@ -118,7 +118,8 @@ class FlowDiagram {
     const { isDotted, isThick, isHidden } = describeBody(body);
     this.lastLink = null;
     if (isHidden) return;
-    const texts = [fromCount, relationText(groups), toCount].filter(Boolean).map(toMermaidText);
+    const words = toUnderscoredText(relationText(groups));
+    const texts = [toMermaidText(fromCount ?? ''), words, toMermaidText(toCount ?? '')].filter(Boolean);
     // A flowchart cannot have an arrow only at the start, so the line is written from the other side.
     const isReversed = isHead(left) && !isHead(right);
     const hasStart = isHead(left) && isHead(right);

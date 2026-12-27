@@ -8,7 +8,7 @@ import { losesLetters, Names } from './names.js';
 import { NOT_UNDERSTOOD, STYLING } from './reader.js';
 import { noteRules } from './notes.js';
 import { ADDRESS, COLOURS, HYPHENS, NO_ADDRESS, NO_MORE_DOTS, STEREOTYPE } from './patterns.js';
-import { NO_TEXT, stackTexts, toMermaidText, unquote, withoutSpot } from './text.js';
+import { NO_TEXT, stackTexts, toMermaidText, toUnderscoredText, unquote, withoutSpot } from './text.js';
 
 // A colon alone starts a label, but two are part of a name: shop::Order
 const PLAIN_NAME = String.raw`\.?[\p{L}\p{N}_$@\\?](?:[\p{L}\p{N}_.$@\\/?]|::)*${NO_MORE_DOTS}${HYPHENS}`;
@@ -96,7 +96,7 @@ class ClassDiagram {
     const fullName = [...fullPath, name].join('.');
     const created = {
       id: this.names.idFor(fullName),
-      label: toMermaidText(name + generic),
+      label: toUnderscoredText(name + generic),
       parameters: toMermaidText(generic),
       path: fullPath,
       stereotypes: [],
@@ -122,7 +122,11 @@ class ClassDiagram {
     // Both `"Long name" as X` and `X as "Long name"` are valid.
     const isLabelFirst = second !== undefined && !second.startsWith('"');
     const declared = this.find(isLabelFirst ? second : first);
-    if (second !== undefined) declared.label = toMermaidText(unquote(isLabelFirst ? first : second));
+    const label = isLabelFirst || second === undefined ? first : second;
+    // The name of an object is underlined in UML, as in `object "__cart : Cart__" as C`.
+    const isObject = /^(?:object|map)$/i.test(keyword);
+    if (isObject && label.startsWith('"')) declared.label = toMermaidText(unquote(label));
+    else if (second !== undefined) declared.label = toUnderscoredText(unquote(label));
     if (generic) this.setParameters(declared, toMermaidText(generic));
     this.lastClass = declared;
     this.decorate(declared, groups, line);
@@ -332,7 +336,7 @@ function classLines({ id, label, stereotypes, members }, indent) {
 
 function relationLine({ from, fromCount, arrow, toCount, to, label, note }) {
   const parts = [from.id, countText(fromCount), arrow, countText(toCount), to.id].filter(Boolean);
-  const text = stackTexts(label && toMermaidText(label), note);
+  const text = stackTexts(label && toUnderscoredText(label), note);
   return text ? `${parts.join(' ')} : ${text}` : parts.join(' ');
 }
 

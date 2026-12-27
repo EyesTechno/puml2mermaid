@@ -7,7 +7,7 @@ import { Names } from './names.js';
 import { lineNoteRule } from './notes.js';
 import { ADDRESS, COLOURS, NO_ADDRESS, NO_MORE_DOTS, STEREOTYPE_TEXT } from './patterns.js';
 import { STYLING } from './reader.js';
-import { joinLines, NO_TEXT, stackTexts, toMermaidText, unquote } from './text.js';
+import { joinLines, NO_TEXT, stackTexts, toMermaidText, toUnderscoredText, unquote } from './text.js';
 
 const PLAIN_NAME = String.raw`[\p{L}\p{N}_.]+${NO_MORE_DOTS}`;
 const HISTORY = String.raw`(?:${PLAIN_NAME})?\[H\*?\]`;
@@ -113,7 +113,7 @@ class StateDiagram {
     this.lastArrow = null;
     if (describeBody(body).isHidden) return;
     if (hasColour(groups)) this.reader.lose(line, STYLING);
-    const text = label ? toMermaidText(label) : '';
+    const text = label ? toUnderscoredText(label) : '';
     const arrow = text ? `${start} --> ${end} : ${text}` : `${start} --> ${end}`;
     // Mermaid 11 fails if a state has an arrow of its own inside, so it goes after the state.
     const around = this.open.find((state) => state.id === start || state.id === end);

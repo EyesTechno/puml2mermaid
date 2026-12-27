@@ -12,7 +12,7 @@ import { Names } from './names.js';
 import { noteRules } from './notes.js';
 import { splitColours } from './patterns.js';
 import { NOT_UNDERSTOOD, STYLING } from './reader.js';
-import { asOneText, toMermaidText, unquote } from './text.js';
+import { asOneText, toMermaidText, toUnderscoredText, unquote } from './text.js';
 
 // What only this kind of diagram has. Without one of these lines the text is of another kind.
 export const ACTIVITY_LINE = new RegExp([
@@ -124,7 +124,7 @@ class ActivityDiagram {
       return;
     }
     if (text && this.loose.length > 1) this.merge();
-    const label = toMermaidText(text);
+    const label = toUnderscoredText(text);
     this.loose = this.loose.map((end) => ({
       ...end,
       label: [end.label, label].filter(Boolean).join(' '),
@@ -307,7 +307,7 @@ class ActivityDiagram {
 }
 
 function looseEnd(step, label = '') {
-  return { step, label: toMermaidText(label), isDotted: false, style: '' };
+  return { step, label: toUnderscoredText(label), isDotted: false, style: '' };
 }
 
 function stepRules(diagram) {

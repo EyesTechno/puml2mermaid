@@ -9,7 +9,7 @@ import { drawMermaid, openBrowser, VERSIONS } from './browser.js';
 
 const TEXTS = [
   '1. first', '1) first', '- item', '* item', '# item', '> item', '+ item', '---', '=', '+a', // the start of a line
-  '*a* b', '_a_ b', 'a_b_c', '~a~', '`a`', '$x$', '$$x$$', // text styles and formulas
+  '*a* b', '_a_ b', '__a__ b', 'a_b_c', '~a~', '`a`', '$x$', '$$x$$', // text styles and formulas
   '#1', '#35; x', '&#35; x', '&amp; x', 'a & b', 'a # b', // codes of characters
   '<b', 'x < y > z', 'List<String>', 'List<S>', '{a}', '[a]', '(a)', '((a))', 'a "b" c', "it's", // brackets and quotes
   'a: b', 'a: b: c', 'a :b', ':a', 'a:', '::x', ':::x', 'a; b', 'a, b', 'a | b', 'a / b', 'a \\\\ b', 'a ^ b',
@@ -75,6 +75,9 @@ const IMPOSSIBLE = [
   // Mermaid 11 would write a formula here, and its codes do not fit.
   { places: /block/, text: /\$\$/ },
   { places: /member/, text: /^[-+*#~]|^[{:]|^---$/ },
+  // It is underlined, except in the names and members of classes and on the lines.
+  { places: /^(?!(?:class (?:name|member|relation)|component line|(?:state|activity|old activity) arrow)$)/,
+    text: /__a__/ },
 ];
 
 const OTHER_ACCENT = 'ˋ';
