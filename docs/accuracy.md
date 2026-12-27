@@ -104,6 +104,23 @@ Written with 140 files, and then tried once with 160 others. 120 of them had 351
 - 75 stayed as they were, each with its reason: 32 are of a kind that is not supported, 35 would lose something important, and 8 are not a plain block, such as one with options.
 - Of the 322 diagrams that could be converted, PlantUML could draw 310. Both versions of Mermaid accepted them all, and 3,506 of their 3,524 lines (99.5%) join the same things.
 
+## Before version 0.3.0
+
+On 27 December 2026, after correcting the program with 447 other files, I measured it with 233 that it had not seen, one for each repository. The search was for words that are common in sequence, class, state, component, activity and entity diagrams.
+
+| | First attempt | After fixing what it showed |
+| --- | --- | --- |
+| Converted | 222 | 222 |
+| Compared, because PlantUML could draw them too | 187 | 187 |
+| Accepted by Mermaid 13.0.0 and 11.4.1 | 187 | 187 |
+| Lines that join the same two things | 4,182 of 4,274 (97.8%) | 4,247 of 4,274 (99.4%) |
+| Lines that PlantUML does not have | 50 | 11 |
+| Words that are in the three drawings | 14,846 of 15,213 (97.6%) | 14,859 of 15,213 (97.7%) |
+
+- 10 files had no diagram between `@start…` and `@end…`, and 1 was not converted.
+- Three mistakes were silent, and are fixed: two classes with the same name in different packages became one, the code of a formula lost letters, as in `\neq`, and `-left->` in an activity diagram was read as an arrow, when PlantUML draws a step.
+- The script took a thing with a name such as `await_start` for the start of the diagram. Both columns are from after correcting it.
+
 ## Symbols
 
 `measure/symbols.js` draws 63 texts, such as `1. first`, `<b` or `a@b.org`, in every place that takes text, with Mermaid 13.0.0 and 11.4.1, and reads them in the drawings. The first time, 226 of its drawings were wrong and the program had not said so: Mermaid 11 writes "Unsupported markdown" in the place of a label that starts like a list. Now it runs with every change, with 14 places more and with each text also as the first and the second line of two.
@@ -140,7 +157,7 @@ BROWSER_CHANNEL=chrome node measure/symbols.js
 BROWSER_CHANNEL=chrome node measure/draw.js diagram.puml picture.png
 ```
 
-`draw.js` puts the drawings of a file next to each other in a picture. `measure.js` compares the lines and the words of each diagram, and shows the files where something is different. The numbers above are from an earlier version of this script. For C4 diagrams, add `--c4` and a folder with the files of C4-PlantUML.
+`draw.js` puts the drawings of a file next to each other in a picture. `measure.js` compares the lines and the words of each diagram, and shows the files where something is different. Only the numbers of version 0.3.0 are from this version of the script. For C4 diagrams, add `--c4` and a folder with the files of C4-PlantUML.
 
 ## What it does not prove
 

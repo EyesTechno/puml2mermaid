@@ -87,7 +87,7 @@ export async function readMermaid(page, text, kind) {
   // In the old syntax PlantUML writes the question on the line, and not in the diamond.
   if (kind === OLD_ACTIVITY) return throughEmpty(...activitySteps(readable, joined, /^(?:bar|note|lane|decision)_/));
   const names = new Map(readable.map((thing) => [thing.id, thing.text]));
-  const nameOf = (id) => (/_start\d*$|_end\d*$|^\[\*\]$/.test(id) ? '*' : names.get(id) || id);
+  const nameOf = (id) => names.get(id) || id;
   const links = joined.filter(({ from }) => !/^note_\d+$/.test(from));
   return links.map(({ from, to }) => ({ from: nameOf(from), to: nameOf(to) }));
 }
@@ -125,8 +125,9 @@ async function readDatabase([text, kind]) {
     db.extract(db.getRootDocV2());
     const { nodes, edges } = db.getData();
     const isNote = ({ id, classes }) => /note/i.test(`${id}${classes}`);
+    const isEnd = ({ shape }) => /^state(?:Start|End)$/.test(shape);
     return {
-      things: nodes.map(({ id, label }) => ({ id, label: [label].flat().join(' ') })),
+      things: nodes.map((node) => ({ id: node.id, label: isEnd(node) ? '*' : [node.label].flat().join(' ') })),
       joined: edges.filter((edge) => !isNote(edge)).map(({ start, end }) => ({ from: start, to: end })),
     };
   }
