@@ -66,6 +66,10 @@ const PACKAGE_SHAPE = /^\s*<<\s*(?:node|rectangle|folder|frame|cloud|database)\s
 // In a map, `key *--> Order` is a line from the key to another object.
 const MAP_ENTRY = new RegExp(String.raw`^(?<key>.+?)(?<!\s)\s*\*-+>\s*(?<to>${NAME})$`, 'u');
 
+// In `shop::Order::total` the last name is the member.
+const MEMBER = /::(?:(?!::).)*$/;
+const NO_MEMBER = 'Mermaid joins the whole class, and not one of its members';
+
 const LEFT_HEADS = { '<|': '<|', '^': '<|', '<||': '<|', '*': '*', o: 'o', '<': '<', '<<': '<' };
 const RIGHT_HEADS = { '|>': '|>', '^': '|>', '||>': '|>', '*': '*', o: 'o', '>': '>', '>>': '>' };
 
@@ -243,18 +247,19 @@ class ClassDiagram {
   relate(groups, line) {
     const { left = '', body, right = '' } = groups;
     const { isDotted, isHidden } = describeBody(body);
-    if (this.attachNote(groups)) {
+    if (this.attachNote(groups, line)) {
       if (groups.label) this.reader.lose(line, 'Mermaid has no text on the line of a note');
       return;
     }
-    if (this.isPackage(groups.from) || this.isPackage(groups.to)) {
+    const names = [groups.from, groups.to].map((name) => this.withoutMember(name));
+    if (names.some((name) => this.isPackage(name))) {
       this.reader.lose(line, 'Mermaid cannot join packages in a class diagram');
       return;
     }
-    const from = this.findEnd(groups.from);
-    const to = this.findEnd(groups.to);
+    const [from, to] = names.map((name) => this.find(name));
     this.lastRelation = null;
     if (isHidden) return;
+    if (names[0] !== groups.from || names[1] !== groups.to) this.reader.lose(line, NO_MEMBER);
     this.loops.add(from, to, line);
     if (hasStyle(groups)) this.reader.lose(line, STYLING);
     const fromHead = LEFT_HEADS[left] ?? '';
@@ -274,11 +279,11 @@ class ClassDiagram {
     if (isLost || hasSocket(groups)) this.reader.lose(line, NO_END);
   }
 
-  // In `Order::total --> Price` the line starts at a member. Mermaid only joins classes.
-  findEnd(name) {
+  /** In `Order::total --> Price` the line starts at a member of the class Order. */
+  withoutMember(name) {
     const { path, name: ownName } = splitName(name, this.separator);
     const isWhole = this.separator === '::' || name.startsWith('"') || this.lookUp(path, ownName);
-    return this.find(isWhole ? name : name.replace(/::.*$/, ''));
+    return isWhole ? name : name.replace(MEMBER, '');
   }
 
   isPackage(name) {
@@ -290,18 +295,28 @@ class ClassDiagram {
   relateToLine({ first, second, third }, line) {
     this.reader.lose(line, 'Mermaid has no association classes, so it is joined to both ends');
     for (const name of [first, second]) {
-      this.relations.push({ from: this.findEnd(third), arrow: '..', to: this.findEnd(name) });
+      this.relations.push({ from: this.find(third), arrow: '..', to: this.find(name) });
     }
   }
 
   /** `N1 .. Order`, where N1 is a note, is not a relation: it says what the note is about. */
-  attachNote({ from, to }) {
+  attachNote({ from, to }, line) {
     const isFromNote = this.notes.has(from);
     if (!isFromNote && !this.notes.has(to)) return false;
     const note = this.notes.get(isFromNote ? from : to);
-    const other = isFromNote ? to : from;
-    if (!this.notes.has(other)) note.targets.push(this.findEnd(other));
+    note.targets.push(...this.noteTargets(isFromNote ? to : from, line));
     return true;
+  }
+
+  /** The class that a note is about, if Mermaid can join them. */
+  noteTargets(written, line) {
+    const name = this.withoutMember(written);
+    if (this.notes.has(name) || this.isPackage(name)) {
+      this.reader.lose(line, 'Mermaid can only join a note to a class');
+      return [];
+    }
+    if (name !== written) this.reader.lose(line, NO_MEMBER);
+    return [this.find(name)];
   }
 
   addToLine(text) {
@@ -310,9 +325,10 @@ class ClassDiagram {
     return true;
   }
 
-  addNote({ name, text, about }) {
-    const target = about ? this.findEnd(about) : about === null && this.lastClass;
-    const note = { text, targets: target ? [target] : [] };
+  addNote({ name, text, about, line }) {
+    const note = { text, targets: [] };
+    if (about) note.targets = this.noteTargets(about, line);
+    else if (about === null && this.lastClass) note.targets = [this.lastClass];
     if (name) this.notes.set(name, note);
     else this.freeNotes.push(note);
   }
