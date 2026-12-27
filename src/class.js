@@ -5,6 +5,7 @@ import {
 } from './arrow.js';
 import { boxStyle } from './colours.js';
 import { commonRules, heading, HIDE } from './common.js';
+import { Loops } from './loops.js';
 import { readMember } from './members.js';
 import { Names } from './names.js';
 import { NOT_UNDERSTOOD, STYLING } from './reader.js';
@@ -85,6 +86,7 @@ class ClassDiagram {
     this.packageLines = new Map();
     this.separator = '.';
     this.relations = [];
+    this.loops = new Loops(reader);
     this.notes = new Map();
     this.freeNotes = [];
     this.lastClass = null;
@@ -253,6 +255,7 @@ class ClassDiagram {
     const to = this.findEnd(groups.to);
     this.lastRelation = null;
     if (isHidden) return;
+    this.loops.add(from, to, line);
     if (hasStyle(groups)) this.reader.lose(line, STYLING);
     const fromHead = LEFT_HEADS[left] ?? '';
     const toHead = RIGHT_HEADS[right] ?? '';

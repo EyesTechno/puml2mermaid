@@ -3,6 +3,7 @@
 import { describeBody, hasOtherEnds, hasStyle, NO_END, relationPattern } from './arrow.js';
 import { boxStyle } from './colours.js';
 import { COMMAND_END, commonRules, heading, HIDE } from './common.js';
+import { Loops } from './loops.js';
 import { Names } from './names.js';
 import { lineNoteRule } from './notes.js';
 import { ADDRESS, COLOURS, NO_ADDRESS, NO_MORE_DOTS, STEREOTYPE_TEXT } from './patterns.js';
@@ -26,6 +27,7 @@ class StateDiagram {
     this.reader = reader;
     this.names = new Names();
     this.states = new Map();
+    this.loops = new Loops(reader);
     this.open = [];
     // What is outside all the states. Each line is a text, or a state in the place where it was first declared.
     this.lines = [];
@@ -113,6 +115,7 @@ class StateDiagram {
     this.lastArrow = null;
     const { isDotted, isHidden } = describeBody(body);
     if (isHidden) return;
+    this.loops.add(start, end, line);
     if (isDotted || hasStyle(groups)) this.reader.lose(line, STYLING);
     if (hasOtherEnds(groups)) this.reader.lose(line, NO_END);
     const text = label ? toUnderscoredText(label) : '';

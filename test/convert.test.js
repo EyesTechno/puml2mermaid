@@ -126,6 +126,15 @@ test('what is not supported says so and gives no Mermaid text', () => {
   assert.match(convertBody().problem, /nothing to draw/);
 });
 
+test('only the last line from a thing to itself is drawn by Mermaid 11.4, so those before it are reported', () => {
+  for (const first of ['class A', 'state A', 'component A']) {
+    const { losses } = convertBody(first, 'A --> A : one', 'A --> B', 'A --> A : two', 'A --> B', 'B --> B');
+    assert.deepEqual(losses.map(({ line, reason }) => [line, reason]), [
+      [3, 'Mermaid 11.4 draws only the last of the lines that join a thing with itself'],
+    ], first);
+  }
+});
+
 test('a block without an end does not hide the rest of the diagram', () => {
   const { mermaid, losses } = convertBody('A -> B : one', 'note over A', 'A -> B : two');
   assert.match(mermaid, /two/);
