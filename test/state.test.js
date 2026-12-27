@@ -31,6 +31,41 @@ test('a state with braces and nothing inside is a normal state', () => {
   assert.deepEqual(mermaidLines('[*] --> A', 'state B {', '}').slice(1), ['[*] --> A', 'state "B" as B']);
 });
 
+test('the descriptions of a state with braces and nothing inside are kept', () => {
+  const lines = ['[*] --> A', 'state B {', 'B : one', '}', 'B : two'];
+  assert.deepEqual(mermaidLines(...lines).slice(1), ['[*] --> A', 'state "B" as B', 'B : one', 'B : two']);
+  assert.deepEqual(reasons(...lines), []);
+});
+
+test('a state that is declared again is written once, with its last label', () => {
+  const lines = mermaidLines('state "One" as A', 'A : first', 'state "Two" as A : second', '[*] --> A');
+  assert.deepEqual(lines.slice(1), ['state "Two" as A', 'A : first', 'A : second', '[*] --> A']);
+});
+
+test('a state that was declared or described before its braces is written once', () => {
+  const lines = ['state "One" as A', 'A : first', 'state A {', 'state B', '}', 'state A {', 'state C', '}', 'state A'];
+  assert.deepEqual(mermaidLines(...lines).slice(1), [
+    'state "One" as A {', 'state "B" as B', 'state "C" as C', '}',
+  ]);
+  assert.deepEqual(convertBody(...lines).losses.map(({ line, reason }) => [line, reason]), [
+    [3, 'Mermaid has no description for a state with others inside'],
+  ]);
+});
+
+test('braces with another label change it', () => {
+  const lines = mermaidLines('state "One" as A {', 'state B', '}', 'state "Two" as A {', 'state C', '}');
+  assert.ok(lines.includes('state "Two" as A {'));
+});
+
+test('a stereotype that Mermaid does not have leaves the label', () => {
+  assert.ok(mermaidLines('state "At work" as A <<busy>>', '[*] --> A').includes('state "At work" as A'));
+});
+
+test('the texts of a choice are not drawn, as in PlantUML', () => {
+  const lines = mermaidLines('state "Paid?" as C <<choice>>', 'C : ask', '[*] --> C');
+  assert.deepEqual(lines.slice(1), ['state C <<choice>>', '[*] --> C']);
+});
+
 test('an arrow of a state that is written inside it goes after it', () => {
   const lines = mermaidLines('[*] --> A', 'state A {', '[*] --> B', 'A --> C', '}');
   assert.deepEqual(lines.slice(-2), ['}', 'A --> C']);

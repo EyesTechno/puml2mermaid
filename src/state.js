@@ -27,30 +27,34 @@ class StateDiagram {
     this.names = new Names();
     this.states = new Map();
     this.open = [];
+    // What is outside all the states. Each line is a text, or a state in the place where it was first declared.
     this.lines = [];
     this.lastState = null;
     this.lastArrow = null;
   }
 
-  write(text) {
-    this.lines.push(`${'  '.repeat(this.open.length + 1)}${text}`);
+  write(content) {
+    const inside = this.open.at(-1)?.lines ?? this.lines;
+    inside.push(content);
   }
 
-  create(name) {
-    return { id: this.names.idFor(name), hasContent: false, hasLabel: false, arrows: [] };
-  }
-
-  /** The state with this name, which is declared on its first use. */
+  /** The state with this name, which is created on its first use. */
   find(name) {
     const known = this.states.get(name);
     if (known) return known;
-    const state = this.create(name);
+    const state = {
+      id: this.names.idFor(name), label: name, special: '', wasOpened: false, isPlaced: false,
+      descriptions: [], lines: [], arrows: [],
+    };
     this.states.set(name, state);
-    if (state.id !== name) {
-      state.hasLabel = true;
-      this.write(declaration(name, state));
-    }
+    if (state.id !== name) this.place(state);
     return state;
+  }
+
+  // Mermaid refuses a state with others inside that is declared twice, so each one is written only once.
+  place(state) {
+    if (!state.isPlaced) this.write(state);
+    state.isPlaced = true;
   }
 
   declare(groups, line) {
@@ -58,18 +62,16 @@ class StateDiagram {
     const isLabelFirst = second !== undefined && !second.startsWith('"');
     const name = unquote(isLabelFirst ? second : first);
     const label = second === undefined ? name : unquote(isLabelFirst ? first : second);
-    const isNew = !this.states.has(name);
-    const state = this.states.get(name) ?? this.create(name);
-    this.states.set(name, state);
+    const state = this.find(name);
     this.lastState = state;
 
-    const start = declaration(label, state);
-    if (open) this.openState(state, start);
-    else if (stereotype) this.writeSpecial(state, stereotype.trim().toLowerCase(), line);
-    else if (isNew || second !== undefined) this.write(start);
-    state.hasLabel ||= !stereotype;
+    this.place(state);
+    // As in PlantUML, the last label is the good one, but only `state "Other" as A {` changes that of `state A {`.
+    if (open ? second !== undefined : !state.wasOpened) state.label = label;
+    if (open) this.openState(state);
+    if (stereotype) this.setKind(state, stereotype.trim().toLowerCase(), line);
     this.decorate(state, groups, line);
-    if (description) this.describe(name, state, description, line);
+    if (description) this.describe(state, description, line);
   }
 
   // Mermaid 11 would paint only the inside of a state with others, and not what is behind its name.
@@ -79,32 +81,21 @@ class StateDiagram {
     else state.style = boxStyle(colours, line, this.reader) || state.style;
   }
 
-  openState(state, start) {
-    state.hasContent = true;
-    this.write(`${start} {`);
+  openState(state) {
+    state.wasOpened = true;
     this.open.push(state);
     this.reader.checkDepth(this.open);
   }
 
-  writeSpecial(state, stereotype, line) {
-    if (MERMAID_STEREOTYPES.includes(stereotype)) {
-      this.write(`state ${state.id} <<${stereotype}>>`);
-      return;
-    }
-    this.write(declaration(state.id, state));
-    this.reader.lose(line, `Mermaid has no <<${stereotype}>>, so it is a normal state`);
-  }
-
-  describe(name, state, description, line) {
-    if (state.hasContent) this.reader.lose(line, 'Mermaid has no description for a state with others inside');
-    else this.writeDescription(name, state, description);
+  setKind(state, stereotype, line) {
+    if (MERMAID_STEREOTYPES.includes(stereotype)) state.special = stereotype;
+    else this.reader.lose(line, `Mermaid has no <<${stereotype}>>, so it is a normal state`);
   }
 
   // Without a label of its own, Mermaid would draw the description in the place of the name.
-  writeDescription(name, state, description) {
-    if (!state.hasLabel) this.write(declaration(name, state));
-    state.hasLabel = true;
-    this.write(`${state.id} : ${toMermaidText(description)}`);
+  describe(state, description, line) {
+    this.place(state);
+    state.descriptions.push({ text: toMermaidText(description), line });
   }
 
   end(name, line) {
@@ -124,11 +115,10 @@ class StateDiagram {
     if (hasColour(groups)) this.reader.lose(line, STYLING);
     const text = label ? toMermaidText(label) : '';
     const arrow = text ? `${start} --> ${end} : ${text}` : `${start} --> ${end}`;
-    // Mermaid 11 fails if a state has an arrow of its own inside, so it waits until the state is closed.
+    // Mermaid 11 fails if a state has an arrow of its own inside, so it goes after the state.
     const around = this.open.find((state) => state.id === start || state.id === end);
-    if (around) around.arrows.push(arrow);
-    else this.write(arrow);
-    const place = around?.arrows ?? this.lines;
+    const place = around?.arrows ?? this.open.at(-1)?.lines ?? this.lines;
+    place.push(arrow);
     this.lastArrow = { place, index: place.length - 1, text };
   }
 
@@ -151,22 +141,7 @@ class StateDiagram {
   }
 
   close(line) {
-    const closed = this.open.pop();
-    if (!closed) {
-      this.reader.lose(line, 'there is nothing to close');
-      return;
-    }
-    if (this.lines.at(-1).endsWith('{')) {
-      // Mermaid 11 cannot draw a state that says it has others inside and has none.
-      this.lines.push(this.lines.pop().replace(/ \{$/, ''));
-    } else {
-      this.write('}');
-    }
-    if (this.lastArrow?.place === closed.arrows) {
-      this.lastArrow = { ...this.lastArrow, place: this.lines, index: this.lines.length + this.lastArrow.index };
-    }
-    for (const arrow of closed.arrows) this.write(arrow);
-    closed.arrows = [];
+    if (!this.open.pop()) this.reader.lose(line, 'there is nothing to close');
   }
 
   separateRegions(line) {
@@ -175,21 +150,48 @@ class StateDiagram {
   }
 
   toMermaid(settings) {
-    while (this.open.length > 0) this.close();
     const direction = settings.direction ? [`  direction ${settings.direction}`] : [];
-    return [...heading('stateDiagram-v2', settings.title), ...direction, ...this.lines, ...this.styles()].join('\n');
+    const content = this.render(this.lines, '  ');
+    return [...heading('stateDiagram-v2', settings.title), ...direction, ...content, ...this.styles()].join('\n');
+  }
+
+  render(lines, indent) {
+    return lines.flatMap((line) => {
+      return typeof line === 'string' ? [`${indent}${line}`] : this.renderState(line, indent);
+    });
+  }
+
+  // Mermaid 11 cannot draw a state that says it has others inside and has none.
+  renderState(state, indent) {
+    const { lines, arrows } = state;
+    const content = lines.length > 0 ? this.renderGroup(state, indent) : this.render(stateLines(state), indent);
+    return [...content, ...this.render(arrows, indent)];
+  }
+
+  renderGroup(state, indent) {
+    for (const { line } of state.descriptions) {
+      this.reader.lose(line, 'Mermaid has no description for a state with others inside');
+    }
+    return [`${indent}${declaration(state)} {`, ...this.render(state.lines, `${indent}  `), `${indent}}`];
   }
 
   styles() {
-    const painted = [...this.states.values()].filter(({ style, hasContent }) => style && !hasContent);
+    const painted = [...this.states.values()].filter(({ style, lines }) => style && lines.length === 0);
     return painted.flatMap(({ id, style }, index) => [
       `  classDef colour${index + 1} ${style}`, `  class ${id} colour${index + 1}`,
     ]);
   }
 }
 
+/** A state with nothing inside. PlantUML does not draw the texts of a fork, a join or a choice either. */
+function stateLines(state) {
+  const { id, special, descriptions } = state;
+  if (special) return [`state ${id} <<${special}>>`];
+  return [declaration(state), ...descriptions.map(({ text }) => `${id} : ${text}`)];
+}
+
 // The label is always there, because Mermaid 13 reads `state A` and the next line as one long name.
-function declaration(label, { id }) {
+function declaration({ id, label }) {
   return `state "${toMermaidText(label) || NO_TEXT}" as ${id}`;
 }
 
@@ -227,7 +229,7 @@ export function readState(reader) {
     { pattern: relationPattern(NAME), read: (groups, line) => diagram.relate(groups, line) },
     {
       pattern: new RegExp(String.raw`^(?<name>"[^"]+"|${PLAIN_NAME})\s*:\s*(?<text>.+)$`, 'u'),
-      read: ({ name, text }, line) => diagram.describe(unquote(name), diagram.find(unquote(name)), text, line),
+      read: ({ name, text }, line) => diagram.describe(diagram.find(unquote(name)), text, line),
     },
   ]);
   return diagram.toMermaid(settings);
