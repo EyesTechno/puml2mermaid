@@ -46,6 +46,15 @@ test('each kind of arrow', () => {
   ]);
 });
 
+test('a hidden message is not drawn, but it has a number', () => {
+  const body = ['autonumber', 'A -> B : one', 'A -[hidden]-> C : two', 'B [hidden]-> C', 'A -> B : four'];
+  assert.deepEqual(mermaidLines(...body).slice(1), [
+    'participant A', 'participant B', 'participant C',
+    'autonumber', 'A->>B: one', 'autonumber 3', 'autonumber 4', 'A->>B: four',
+  ]);
+  assert.deepEqual(reasons(...body), []);
+});
+
 test('a message can come from outside', () => {
   const lines = mermaidLines('A -> B : one', '[-> A : two');
   assert.deepEqual(lines.slice(1), [

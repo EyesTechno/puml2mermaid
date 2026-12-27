@@ -1,5 +1,6 @@
 // Sequence diagrams.
 
+import { describeBody } from './arrow.js';
 import { backgroundOf } from './colours.js';
 import { commonRules, heading } from './common.js';
 import { declaration, Lives } from './lives.js';
@@ -12,7 +13,7 @@ import { joinLines, NO_TEXT, stackTexts, toBlockText, toMermaidText, unquote, wi
 const NAME = String.raw`"[^"]+"|[\p{L}\p{N}_.@$/]+${HYPHENS}`;
 const LEFT_HEAD = String.raw`(?:[ox](?=[-<\\/]))?(?:<<|<|\\\\|\\|//|/)?`;
 const RIGHT_HEAD = String.raw`(?:>>|>|\\\\|\\|//|/)?(?:[ox](?=[\s"\]]))?`;
-const LINE = String.raw`(?:\[#[^\]]*\])?-+(?:\[[^\]]*\]-*)?(?!-)`;
+const LINE = String.raw`(?:\[(?:#|hidden)[^\]]*\])?-+(?:\[[^\]]*\]-*)?(?!-)`;
 const MARK = String.raw`\+\+|--|\*\*|!!`;
 const COLOUR = String.raw`#[\w#\\/|-]+`;
 
@@ -141,8 +142,16 @@ class SequenceDiagram {
     // Mermaid has no circle at the end of a message, as in `A ->o B`.
     const hasCircle = `${groups.left}${groups.right}`.includes('o');
     if (hasCircle || groups.line.includes('#') || groups.colour) this.reader.lose(line, STYLING);
-    this.writeMessage(from, mermaidArrow(groups), to, text);
+    if (describeBody(groups.line).isHidden) this.hideMessage(from, to);
+    else this.writeMessage(from, mermaidArrow(groups), to, text);
     this.applyMarks(groups.marks, from, to, line);
+  }
+
+  /** PlantUML does not draw it, but it has a number, and the next note is about it. */
+  hideMessage(from, to) {
+    this.lastMessage = { from, to };
+    this.numbers.count();
+    if (this.numbers.isOn) this.write(this.numbers.turnOn());
   }
 
   writeMessage(from, arrow, to, text) {
