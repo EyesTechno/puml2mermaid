@@ -1,9 +1,8 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { convert } from '../src/convert.js';
-import { includesOf, isFolder, isMarkdown, writeWhole } from '../src/files.js';
+import { includesOf, isFolder, isMarkdown, readText, writeWhole } from '../src/files.js';
 import { planFiles } from '../src/migrate.js';
 import { reportDiagram } from '../src/report.js';
 
@@ -95,7 +94,7 @@ function readDiagrams(file) {
   const isInput = file === STANDARD_INPUT;
   const name = isInput ? 'input' : file;
   try {
-    const text = readFileSync(file, 'utf8');
+    const text = readText(file);
     const readInclude = isInput ? undefined : includesOf(file, dirname(file));
     return convert(text, { readInclude }).map((diagram) => ({ ...diagram, name }));
   } catch (error) {
