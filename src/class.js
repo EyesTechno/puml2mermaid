@@ -1,6 +1,8 @@
 // Class diagrams, and the object and entity diagrams that share their statements.
 
-import { describeBody, hasStyle, relationPattern, relationTexts } from './arrow.js';
+import {
+  describeBody, hasSocket, hasStyle, NO_END, NO_READING_DIRECTION, relationPattern, relationTexts,
+} from './arrow.js';
 import { boxStyle } from './colours.js';
 import { commonRules, heading, HIDE } from './common.js';
 import { readMember } from './members.js';
@@ -254,7 +256,8 @@ class ClassDiagram {
     if (hasStyle(groups)) this.reader.lose(line, STYLING);
     const fromHead = LEFT_HEADS[left] ?? '';
     const toHead = RIGHT_HEADS[right] ?? '';
-    const { fromCount, words, toCount } = relationTexts(groups);
+    const { fromCount, words, toCount, hasDirection } = relationTexts(groups);
+    if (hasDirection) this.reader.lose(line, NO_READING_DIRECTION);
     this.lastRelation = {
       from,
       fromCount: fromCount ?? COUNTS[left],
@@ -265,7 +268,7 @@ class ClassDiagram {
     };
     this.relations.push(this.lastRelation);
     const isLost = (left && !fromHead && !COUNTS[left]) || (right && !toHead && !COUNTS[right]);
-    if (isLost) this.reader.lose(line, 'Mermaid does not have this end of a line');
+    if (isLost || hasSocket(groups)) this.reader.lose(line, NO_END);
   }
 
   // In `Order::total --> Price` the line starts at a member. Mermaid only joins classes.

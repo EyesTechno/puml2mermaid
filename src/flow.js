@@ -1,6 +1,8 @@
 // Component, deployment and use case diagrams. Mermaid has none of them, so they become flowcharts.
 
-import { describeBody, relationPattern, relationTexts, WAY } from './arrow.js';
+import {
+  describeBody, hasOtherEnds, NO_END, NO_READING_DIRECTION, relationPattern, relationTexts, WAY,
+} from './arrow.js';
 import { boxStyle, lineStyle } from './colours.js';
 import { commonRules, HIDE } from './common.js';
 import { linkLine, SHAPES, writeFlowchart } from './flowchart.js';
@@ -122,7 +124,9 @@ class FlowDiagram {
     const { isDotted, isThick, isHidden } = describeBody(body);
     this.lastLink = null;
     if (isHidden) return;
-    const { fromCount = '', words, toCount = '' } = relationTexts(groups);
+    const { fromCount = '', words, toCount = '', hasDirection } = relationTexts(groups);
+    if (hasDirection) this.reader.lose(line, NO_READING_DIRECTION);
+    if (hasOtherEnds(groups)) this.reader.lose(line, NO_END);
     const texts = [toMermaidText(fromCount), toUnderscoredText(words), toMermaidText(toCount)].filter(Boolean);
     // A flowchart cannot have an arrow only at the start, so the line is written from the other side.
     const isReversed = isHead(left) && !isHead(right);

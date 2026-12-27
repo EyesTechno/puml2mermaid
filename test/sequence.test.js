@@ -175,9 +175,19 @@ test('the colours that Mermaid cannot keep are reported', () => {
   }
 });
 
-test('the circle at the end of a message is reported', () => {
-  assert.deepEqual(reasons('A ->o B', 'A o-> B'), ['styling', 'styling']);
-  assert.deepEqual(reasons('A ->x B'), []);
+test('the ends of a message that Mermaid does not have are reported', () => {
+  const circle = 'Mermaid has no circle at the end of a message';
+  const half = 'Mermaid 11.4 has no arrows with half a head';
+  const cross = 'Mermaid has no cross at the start of a message';
+  assert.deepEqual(reasons('A ->o B', 'A o-> B'), [circle, circle]);
+  assert.deepEqual(reasons('A -\\ B', 'A //-- B'), [half, half]);
+  assert.deepEqual(reasons('A x-> B', 'A <-x B'), [cross, cross]);
+  assert.deepEqual(reasons('A ->x B', 'A x<- B'), []);
+});
+
+test('a cross is only drawn at the end of a message', () => {
+  const lines = mermaidLines('A ->x B', 'A x<- B', 'A x-> B', 'A <-x B');
+  assert.deepEqual(lines.slice(3), ['A-xB: #32;', 'B-xA: #32;', 'A->>B: #32;', 'B->>A: #32;']);
 });
 
 test('the stereotype of a participant is part of its label', () => {

@@ -139,12 +139,21 @@ class SequenceDiagram {
     const [from, to] = isReversed ? [right, left] : [left, right];
     const text = groups.text ? toMermaidText(groups.text) : '';
     if (groups.marks.includes('**')) this.lives.create(to, line);
-    // Mermaid has no circle at the end of a message, as in `A ->o B`.
-    const hasCircle = `${groups.left}${groups.right}`.includes('o');
-    if (hasCircle || groups.line.includes('#') || groups.colour) this.reader.lose(line, STYLING);
-    if (describeBody(groups.line).isHidden) this.hideMessage(from, to);
-    else this.writeMessage(from, mermaidArrow(groups), to, text);
+    if (groups.line.includes('#') || groups.colour) this.reader.lose(line, STYLING);
+    if (describeBody(groups.line).isHidden) {
+      this.hideMessage(from, to);
+    } else {
+      const heads = isReversed ? { start: groups.right, end: groups.left } : { start: groups.left, end: groups.right };
+      this.loseHeads(heads, line);
+      this.writeMessage(from, mermaidArrow(groups.line, heads), to, text);
+    }
     this.applyMarks(groups.marks, from, to, line);
+  }
+
+  loseHeads({ start, end }, line) {
+    if (/o/.test(start + end)) this.reader.lose(line, 'Mermaid has no circle at the end of a message');
+    if (/[\\/]/.test(start + end)) this.reader.lose(line, 'Mermaid 11.4 has no arrows with half a head');
+    if (/x/.test(start)) this.reader.lose(line, 'Mermaid has no cross at the start of a message');
   }
 
   /** PlantUML does not draw it, but it has a number, and the next note is about it. */
@@ -328,14 +337,16 @@ function ends(participants) {
   return first === last ? first : `${first},${last}`;
 }
 
-function mermaidArrow({ left, line, right }) {
+const HEAD = /[<>\\/]/;
+
+function mermaidArrow(line, { start, end }) {
   const isDotted = line.replace(/\[.*?\]/g, '').length > 1;
   const dashes = isDotted ? '--' : '-';
-  const heads = left + right;
-  if (/x/.test(heads)) return `${dashes}x`;
-  if (/[<\\/]/.test(left) && /[>\\/]/.test(right)) return `<<${dashes}>>`;
+  const heads = start + end;
+  if (/x/.test(end)) return `${dashes}x`;
+  if (HEAD.test(start) && HEAD.test(end)) return `<<${dashes}>>`;
   if (/>>|<<|\\\\|\/\//.test(heads)) return `${dashes})`;
-  return /[<>\\/]/.test(heads) ? `${dashes}>>` : `${dashes}>`;
+  return HEAD.test(heads) ? `${dashes}>>` : `${dashes}>`;
 }
 
 const NOTE_PLACE = String.raw`(?<side>left|right|over|across)(?:\s+of)?`;
