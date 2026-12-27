@@ -208,8 +208,33 @@ test('packages in other alphabets keep their text, because Mermaid 11 shows no o
   assert.ok(lines.includes('namespace ドメイン {'));
 });
 
-test('a package with letters that Mermaid does not take is reported', () => {
-  assert.match(reasons('package सेवा {', 'class A', '}')[0], /all the letters/);
+test('a package that is drawn with another name is reported once', () => {
+  assert.match(reasons('package सेवा {', 'class A', '}')[0], /drawn as स_व$/);
+  const body = ['package "Web shop" {', 'class A', 'package cart {', 'class B', '}', '}'];
+  assert.deepEqual(reasons(...body), ['Mermaid 11 has no labels for packages, so this one is drawn as Web_shop']);
+  assert.deepEqual(reasons('class shop.state.Order'), [
+    'Mermaid 11 has no labels for packages, so this one is drawn as n_state',
+  ]);
+  assert.deepEqual(reasons('package shop {', 'class A', '}'), []);
+});
+
+test('all that is lost in one line is reported', () => {
+  assert.deepEqual(reasons('package "[[https://a.org Web shop]]" {', 'class A', '}'), [
+    'Mermaid 11 has no labels for packages, so this one is drawn as Web_shop', 'the web address is not kept',
+  ]);
+});
+
+test('the markup in the name of a package is not part of it', () => {
+  const body = ['package "<color:red>**shop**</color>" {', 'class A', '}'];
+  assert.ok(mermaidLines(...body).includes('namespace shop {'));
+  assert.deepEqual(reasons(...body), []);
+});
+
+test('the stereotype of a package is reported, and is only styling if it is a shape', () => {
+  const lost = 'Mermaid has no stereotypes for packages';
+  assert.deepEqual(reasons('package shop <<service>> {', 'class A', '}'), [lost]);
+  assert.deepEqual(reasons('package shop <<service>> #red {', 'class A', '}'), ['styling', lost]);
+  assert.deepEqual(reasons('package shop <<Folder>> {', 'class A', '}'), ['styling']);
 });
 
 test('a note about a member is a note about its class', () => {

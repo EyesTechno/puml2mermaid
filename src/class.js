@@ -4,11 +4,13 @@ import { describeBody, hasStyle, relationPattern, relationTexts } from './arrow.
 import { boxStyle } from './colours.js';
 import { commonRules, heading, HIDE } from './common.js';
 import { readMember } from './members.js';
-import { losesLetters, Names } from './names.js';
+import { Names } from './names.js';
 import { NOT_UNDERSTOOD, STYLING } from './reader.js';
 import { noteRules } from './notes.js';
 import { ADDRESS, COLOURS, HYPHENS, NO_ADDRESS, NO_MORE_DOTS, STEREOTYPE } from './patterns.js';
-import { NO_TEXT, stackTexts, toMermaidText, toUnderscoredText, unquote, withoutSpot } from './text.js';
+import {
+  NO_TEXT, stackTexts, toMermaidText, toPlainText, toUnderscoredText, unquote, withoutSpot,
+} from './text.js';
 
 // A colon alone starts a label, but two are part of a name: shop::Order
 const PLAIN_NAME = String.raw`\.?[\p{L}\p{N}_$@\\?](?:[\p{L}\p{N}_.$@\\/?]|::)*${NO_MORE_DOTS}${HYPHENS}`;
@@ -50,10 +52,13 @@ const WORD = String.raw`(?:(?!\[\[)[^\s"{<#])+`;
 const WORDS = String.raw`${WORD}(?:\s+${WORD})*?`;
 const PACKAGE = new RegExp(
   String.raw`^(?<keyword>package|namespace|rectangle|folder|frame|node|cloud|database|component)`
-  + String.raw`(?:\s+(?<first>${NAME}|${WORDS}))?(?:\s+as\s+(?<second>${NAME}))?(?:\s*${STEREOTYPE})*`
+  + String.raw`(?:\s+(?<first>${NAME}|${WORDS}))?(?:\s+as\s+(?<second>${NAME}))?${STEREOTYPES}`
   + String.raw`${ADDRESS}(?<colours>${COLOURS})\s*\{(?<empty>\s*\})?$`,
   'iu',
 );
+
+// These say how the package looks, and PlantUML does not write them.
+const PACKAGE_SHAPE = /^\s*<<\s*(?:node|rectangle|folder|frame|cloud|database)\s*>>$/i;
 
 // In a map, `key *--> Order` is a line from the key to another object.
 const MAP_ENTRY = new RegExp(String.raw`^(?<key>.+?)(?<!\s)\s*\*-+>\s*(?<to>${NAME})$`, 'u');
@@ -74,6 +79,8 @@ class ClassDiagram {
     this.shortNames = new Map();
     this.scopes = [];
     this.packages = new Set();
+    // Where each part of the name of a package was first written.
+    this.packageLines = new Map();
     this.separator = '.';
     this.relations = [];
     this.notes = new Map();
@@ -103,6 +110,7 @@ class ClassDiagram {
       stereotypes: [],
       members: [],
     };
+    this.rememberPackage(path, this.reader.current);
     this.classes.set(fullName, created);
     if (!this.shortNames.has(name)) this.shortNames.set(name, created);
     return created;
@@ -185,9 +193,9 @@ class ClassDiagram {
     if (problem) this.reader.lose(line, problem);
   }
 
-  openPackage({ keyword, first, second, empty, colours, address }, line) {
-    if (colours) this.reader.lose(line, STYLING);
-    if (address) this.reader.lose(line, NO_ADDRESS);
+  openPackage(groups, line) {
+    const { keyword, first, second, empty } = groups;
+    this.loseLooks(groups, line);
     const isAliasSecond = second !== undefined && !second.startsWith('"');
     const name = unquote((isAliasSecond ? first : second ?? first) ?? keyword);
     // Dots in a namespace are levels, as in Java. In quotes they are part of the text.
@@ -196,10 +204,24 @@ class ClassDiagram {
     const isComplete = parts.length > 1 && parts[0] === this.path[0];
     const path = isPlain || isComplete ? parts : [name];
     for (const used of [name, second, path.at(-1)]) this.packages.add(unquote(used ?? name));
-    if (path.some(losesLetters)) this.reader.lose(line, 'Mermaid does not take all the letters of this name');
-    this.scopes.push({ path, isComplete, classesBefore: this.classes.size });
+    const readablePath = path.map(toPlainText);
+    this.rememberPackage(readablePath, line);
+    this.scopes.push({ path: readablePath, isComplete, classesBefore: this.classes.size });
     this.reader.checkDepth(this.scopes);
     if (empty) this.closeScope(line);
+  }
+
+  loseLooks({ stereotypes, colours, address }, line) {
+    const isShape = PACKAGE_SHAPE.test(stereotypes);
+    if (colours || isShape) this.reader.lose(line, STYLING);
+    if (stereotypes && !isShape) this.reader.lose(line, 'Mermaid has no stereotypes for packages');
+    if (address) this.reader.lose(line, NO_ADDRESS);
+  }
+
+  rememberPackage(path, line) {
+    for (const part of path) {
+      if (!this.packageLines.has(part)) this.packageLines.set(part, line);
+    }
   }
 
   closeScope(line) {
@@ -316,9 +338,19 @@ class ClassDiagram {
   namespaceId(path) {
     const ids = path.map((part, index) => {
       const names = index === 0 ? this.names : new Names();
-      return names.readableIdFor(`package ${part}`, part);
+      const id = names.readableIdFor(`package ${part}`, part);
+      if (id !== part.normalize('NFC')) this.loseName(part, id);
+      return id;
     });
     return ids.join('.');
+  }
+
+  /** Once for each name, because a package is written again for each one inside it. */
+  loseName(part, id) {
+    const line = this.packageLines.get(part);
+    if (!line) return;
+    this.reader.lose(line, `Mermaid 11 has no labels for packages, so this one is drawn as ${id}`);
+    this.packageLines.delete(part);
   }
 }
 
