@@ -108,7 +108,7 @@ I took one diagram from each of 478 public repositories that I had not used to w
 
 Activity diagrams came later, with other files from 600 repositories: both versions accepted the 512 that could be compared, and 96.9% of the lines join the same steps. In the old syntax, with 126 files, both accepted all 115 that could be compared, but only 89.9% of the lines match, because of steps without quotes that it reported and now reads. With 69 other files, 98.2%. In 120 files with mind maps and 143 with work breakdowns, both accepted all 222 that could be compared, and 99.0% of the lines match. Of the C4 diagrams of another 271 repositories, both accepted all 212 that could be compared, and 99.5% of the lines match. In files with macros and variables, both accepted all 117 that could be compared, and 97.8% of the lines match. In 207 files with colours, notes on lines or `destroy`, both accepted only 198 at first, because of states without a name, and 97.5% of the lines match. In 120 Markdown files with diagrams, it replaced 276 of the 351 blocks, kept the others with the reason, and changed nothing else.
 
-The last measure, before version 0.3.0, was with files of another 233 repositories: both versions accepted the 187 that could be compared, and 97.8% of the lines match.
+The last measure, before version 1.0.0, was with files of another 233 repositories: both versions accepted the 187 that could be compared, and 97.8% of the lines match.
 
 Those are the results of the first attempt. [How it was measured](docs/accuracy.md) has the rest, with the mistakes that it found and are now fixed.
 

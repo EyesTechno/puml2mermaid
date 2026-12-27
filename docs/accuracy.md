@@ -104,7 +104,7 @@ Written with 140 files, and then tried once with 160 others. 120 of them had 351
 - 75 stayed as they were, each with its reason: 32 are of a kind that is not supported, 35 would lose something important, and 8 are not a plain block, such as one with options.
 - Of the 322 diagrams that could be converted, PlantUML could draw 310. Both versions of Mermaid accepted them all, and 3,506 of their 3,524 lines (99.5%) join the same things.
 
-## Before version 0.3.0
+## Before version 1.0.0
 
 On 27 December 2026, after correcting the program with 447 other files, I measured it with 233 that it had not seen, one for each repository. The search was for words that are common in sequence, class, state, component, activity and entity diagrams.
 
@@ -157,7 +157,7 @@ BROWSER_CHANNEL=chrome node measure/symbols.js
 BROWSER_CHANNEL=chrome node measure/draw.js diagram.puml picture.png
 ```
 
-`draw.js` puts the drawings of a file next to each other in a picture. `measure.js` compares the lines and the words of each diagram, and shows the files where something is different. Only the numbers of version 0.3.0 are from this version of the script. For C4 diagrams, add `--c4` and a folder with the files of C4-PlantUML.
+`draw.js` puts the drawings of a file next to each other in a picture. `measure.js` compares the lines and the words of each diagram, and shows the files where something is different. Only the numbers of version 1.0.0 are from this version of the script. For C4 diagrams, add `--c4` and a folder with the files of C4-PlantUML.
 
 ## What it does not prove
 
