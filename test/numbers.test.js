@@ -23,7 +23,8 @@ test('the messages between stop and resume are not counted', () => {
 });
 
 test('the format of the numbers is reported, and their start and step are kept', () => {
-  const body = ['autonumber 10 5 "<b>[000]"', 'A -> B', 'autonumber resume "(0)"', 'A -> B', 'autonumber 1.1', 'A -> B'];
+  const statements = ['autonumber 10 5 "<b>[000]"', 'autonumber resume "(0)"', 'autonumber 1.1'];
+  const body = statements.flatMap((statement) => [statement, 'A -> B']);
   assert.deepEqual(numbersIn(...body), ['autonumber 10 5', 'autonumber 15 5', 'autonumber 1']);
   assert.deepEqual(reasons(...body), [NO_FORMAT, NO_FORMAT, NO_FORMAT]);
   assert.deepEqual(reasons('autonumber 1.1', 'A -> B', 'autonumber inc A', 'A -> B'), [NO_FORMAT, NO_FORMAT]);
