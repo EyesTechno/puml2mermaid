@@ -157,3 +157,8 @@ test('two files cannot go to the same .mmd file, and it says so', (t) => {
   assert.equal(status, 1);
   assert.match(stderr, /^not converted a\.puml: a\.mmd is already for another of these files, so it is not written/);
 });
+
+test('a file without extension goes to a .mmd file too', (t) => {
+  const { read } = runWith(t, { shop: '@startuml\nclass A\n@enduml' }, '--write', 'shop');
+  assert.equal(read('shop.mmd'), 'classDiagram\n  class A\n');
+});

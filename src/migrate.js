@@ -1,7 +1,7 @@
 // Converts the files of a repository. Each file gives a plan, so that the user can see it before anything is written.
 
 import { existsSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, extname } from 'node:path';
 import { convert } from './convert.js';
 import { findFiles, includesOf, isFolder, isMarkdown, readText } from './files.js';
 import { convertMarkdown } from './markdown.js';
@@ -85,7 +85,7 @@ function planPlantUml(file, { targets, readInclude }) {
 
 function targetFor(file, index) {
   const number = index === 0 ? '' : `-${index + 1}`;
-  return file.replace(/\.\w+$/, `${number}.mmd`);
+  return `${file.slice(0, file.length - extname(file).length)}${number}.mmd`;
 }
 
 function planWrite(plan, { file, target, text, isTaken }) {
