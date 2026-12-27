@@ -71,8 +71,8 @@ function report(diagram, name) {
 function planPlantUml(file, { targets, readInclude }) {
   const plan = emptyPlan();
   const source = readText(file);
-  // A file without diagrams is there for others to include it.
-  if (!HAS_DIAGRAM.test(source)) return plan;
+  // It can be a part of other diagrams, so it is not an error.
+  if (!HAS_DIAGRAM.test(source)) return { ...plan, losses: [`${file}: it has no @startuml, so it is not converted`] };
   for (const [index, diagram] of convert(source, { readInclude }).entries()) {
     const target = targetFor(file, index);
     if (diagram.problem) plan.left.push(...report(diagram, file));

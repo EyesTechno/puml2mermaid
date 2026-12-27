@@ -73,6 +73,7 @@ In Markdown files, the ` ```plantuml ` and ` ```puml ` blocks become ` ```mermai
 
 - A block that would lose something important stays as it is, and the program says what it would lose. `--accept-losses` replaces those blocks too. Colours, fonts and comments are not important here, but it says that they are lost.
 - A file is never half written, and a `.mmd` file that is different is not replaced.
+- A PlantUML file without `@startuml` is taken as a part of other diagrams. It is not converted, and the program says so.
 - Hidden folders, `node_modules`, `vendor` and links are not read, and a file that is not in UTF-8 stays as it is.
 
 ## What it converts
