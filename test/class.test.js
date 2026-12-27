@@ -60,6 +60,15 @@ test('a line with only the mark of an abstract member adds no member', () => {
   assert.deepEqual(mermaidLines('class A {', '{abstract}', '{abstract} run()', '}').slice(2, -1), ['run()*']);
 });
 
+test('the direction in which a text is read, and the ends that Mermaid does not have, are reported', () => {
+  const direction = 'Mermaid has no triangle for the direction in which the text is read';
+  assert.deepEqual(reasons('class A', 'A -- B : drives >', 'A -- B : < is driven', 'A -- B : List <T>'), [
+    direction, direction,
+  ]);
+  const end = 'Mermaid does not have this end of a line';
+  assert.deepEqual(reasons('class A', 'A --# B', 'A -(0- B', 'A <|-- B', 'A o-- B'), [end, end]);
+});
+
 test('a class can have a name without letters', () => {
   assert.ok(mermaidLines('class " " as A').includes('class A["#32;"]'));
 });

@@ -24,6 +24,19 @@ test('a label can be in quotes, and have the counts in it', () => {
   assert.deepEqual(lines.slice(-2), ['A -->|"uses"| B', 'A -->|"1 has many"| B']);
 });
 
+test('the ends that a flowchart does not have, and the direction in which a text is read, are reported', () => {
+  const end = 'Mermaid does not have this end of a line';
+  for (const arrow of ['--|>', '<|--', '--*', 'o--', '--(', '-(0-', '--#']) {
+    assert.deepEqual(reasons(`[A] ${arrow} [B]`), [end], arrow);
+  }
+  for (const arrow of ['-->', '<--', '<..>', '->>', '--', '-[bold]-']) {
+    assert.deepEqual(reasons(`[A] ${arrow} [B]`), [], arrow);
+  }
+  assert.deepEqual(reasons('[A] --> [B] : drives >'), [
+    'Mermaid has no triangle for the direction in which the text is read',
+  ]);
+});
+
 test('a direction next to a name is of the line', () => {
   const lines = mermaidLines(
     'component shop', 'component bank', 'shop-down->bank', 'shop-l-bank', 'shop-up[#red]->bank', 'web-shop --> bank',
