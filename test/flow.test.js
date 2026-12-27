@@ -24,6 +24,15 @@ test('a label can be in quotes, and have the counts in it', () => {
   assert.deepEqual(lines.slice(-2), ['A -->|"uses"| B', 'A -->|"1 has many"| B']);
 });
 
+test('a direction next to a name is of the line', () => {
+  const lines = mermaidLines(
+    'component shop', 'component bank', 'shop-down->bank', 'shop-l-bank', 'shop-up[#red]->bank', 'web-shop --> bank',
+  );
+  assert.deepEqual(lines.filter((line) => line.includes('--')), [
+    'shop --> bank', 'shop --- bank', 'shop --> bank', 'web_shop --> bank',
+  ]);
+});
+
 test('what is not kept of a thing is reported', () => {
   assert.deepEqual(reasons('component A [[https://a.org]]'), ['the web address is not kept']);
   assert.ok(mermaidLines('component A <<(S,#ff0000) server>>').includes('A["A<br/>«server»"]'));
