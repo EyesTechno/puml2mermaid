@@ -4,6 +4,7 @@ import { backgroundOf } from './colours.js';
 import { commonRules, heading } from './common.js';
 import { declaration, Lives } from './lives.js';
 import { Names } from './names.js';
+import { numberRules, Numbers } from './numbers.js';
 import { HYPHENS, STEREOTYPE, STEREOTYPE_TEXT } from './patterns.js';
 import { NOT_UNDERSTOOD, STYLING } from './reader.js';
 import { joinLines, NO_TEXT, stackTexts, toBlockText, toMermaidText, unquote, withoutSpot } from './text.js';
@@ -45,6 +46,7 @@ class SequenceDiagram {
     this.reader = reader;
     this.lives = new Lives(reader);
     this.names = new Names();
+    this.numbers = new Numbers(reader);
     this.participants = new Map();
     this.boxes = [];
     this.openBoxes = [];
@@ -145,6 +147,7 @@ class SequenceDiagram {
 
   writeMessage(from, arrow, to, text) {
     this.lives.message(this.write(`${from.id}${arrow}${to.id}: ${text || NO_TEXT}`), from, to);
+    this.numbers.count();
     this.lastMessage = { from, to };
   }
 
@@ -440,22 +443,6 @@ function activationRules(diagram) {
   ];
 }
 
-function numberRules(diagram) {
-  return [
-    { pattern: /^autonumber(?<numbers>(?:\s+\d+){0,2})$/i,
-      read: ({ numbers }) => diagram.write(`autonumber${numbers}`) },
-    { pattern: /^autonumber\s+stop$/i, read: () => diagram.write('autonumber off') },
-    { pattern: /^autonumber\s+resume\b.*$/i, read: () => diagram.write('autonumber') },
-    {
-      pattern: /^autonumber\b/i,
-      read: (_, line, reader) => {
-        diagram.write('autonumber');
-        reader.lose(line, 'Mermaid cannot format the numbers');
-      },
-    },
-  ];
-}
-
 export function readSequence(reader) {
   const settings = {};
   const diagram = new SequenceDiagram(reader);
@@ -464,7 +451,7 @@ export function readSequence(reader) {
     ...noteRules(diagram),
     ...blockRules(diagram),
     ...activationRules(diagram),
-    ...numberRules(diagram),
+    ...numberRules(diagram.numbers, (text) => diagram.write(text)),
     { pattern: /^(newpage|hide|show)\b/i, read: (_, line) => reader.lose(line, STYLING) },
     { pattern: MESSAGE, read: (groups, line) => diagram.message(groups, line) },
     // Without a keyword a lone name is not a participant, but a statement that we do not know.
