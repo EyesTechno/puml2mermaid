@@ -42,6 +42,24 @@ test('the text on the line of a note is reported', () => {
   assert.deepEqual(reasons('note "x" as N', 'class A', 'N .. A : why'), ['Mermaid has no text on the line of a note']);
 });
 
+test('what follows the brackets of a method is kept, and the colon that Mermaid adds is reported', () => {
+  const body = ['class A {', '+run(a) = 0', '+size() const', '+send(b)*', '+find(c) : Item', '}'];
+  assert.deepEqual(mermaidLines(...body).slice(2, -1), [
+    '+run(a) = 0', '+size() const', '+send(b) #42;', '+find(c) Item',
+  ]);
+  const colon = 'Mermaid writes a colon before what follows the brackets';
+  assert.deepEqual(reasons(...body), [colon, colon, colon]);
+});
+
+test('a semicolon after a method is left out and reported', () => {
+  assert.equal(mermaidLines('class A {', 'void run();', '}').at(-2), 'void run()');
+  assert.match(reasons('class A {', 'void run();', '}')[0], /semicolon/);
+});
+
+test('a line with only the mark of an abstract member adds no member', () => {
+  assert.deepEqual(mermaidLines('class A {', '{abstract}', '{abstract} run()', '}').slice(2, -1), ['run()*']);
+});
+
 test('a class can have a name without letters', () => {
   assert.ok(mermaidLines('class " " as A').includes('class A["#32;"]'));
 });
